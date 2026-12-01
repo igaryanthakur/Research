@@ -1,0 +1,7 @@
+# Install into the research venv (malicious_url_xai/.venv), which already has the model stack
+# pinned in malicious_url_xai/requirements-lock.txt (numpy, pandas, scikit-learn, xgboost,
+# lightgbm, lime, joblib). No torch, transformers, Firebase or LLM client is needed.
+fastapi==0.165.0
+uvicorn==0.55.0
+python-multipart==0.0.34
+httpx==0.29.0

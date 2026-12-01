@@ -1,7 +1,7 @@
 # Project Documentation Draft 4 — Direction Document
 
 > **Project:** Detection of Malicious URLs Using Machine Learning and Explainable AI
-> **Written:** 14 Nov 2026. **Updated:** 16 Nov 2026 with the result of the V3 main experiment (section 3.6). Stages 1–5 are done; the web app is next.
+> **Written:** 14 Nov 2026. **Updated:** 16 Nov 2026 with the result of the V3 main experiment (section 3.6); 1 Dec 2026 with the Stage 6 demo (section 4.5). Stages 1–6 are done; the report and slides are next.
 > **What this draft is:** the single place that states the idea, the proposal, where the project stands, what happens next, and a plain-English guide to every technical term.
 > **What this draft is not:** a results log. Drafts 1–3 and the day logs remain the detailed record of V1, V2 and V3. Nothing in them is withdrawn.
 > **What this draft changes:** it replaces the "next work" lists in the earlier drafts, and it changes the reporting decision in Draft 3 §12.3. The plan is now to explain the V3 model itself. "V3 as classifier, V2 as explained model" becomes the fallback only.
@@ -99,7 +99,7 @@ The value of k, the threshold and the minimum URL length are fixed in the protoc
 
 **In scope:** URL-text features only; one public dataset; classical ML (tree ensembles); explanation experiment on a sample of test URLs; a local web app for demonstration.
 
-**Out of scope:** page content, WHOIS, DNS or network features; deep learning; a browser extension; real-time deployment; a second dataset.
+**Out of scope:** page content, WHOIS, DNS or network features; deep learning; a production browser extension (the demo's extension only sends the tab's address to the local backend); real-time deployment; a second dataset.
 
 ## 2.8 Method
 
@@ -253,7 +253,7 @@ Eight URLs is an anecdote, not a measurement. The likely cause is the dataset: i
 | Model explained in the paper | V3 only. V1 and V2 appear as the route to it. |
 | V2 SHAP/LIME study | Kept as a preliminary finding, not deleted. |
 | How V3 is explained | URL-segment masking with all 348 features recomputed. Never by perturbing the 348 columns independently, and never by explaining one base model in place of the stack. |
-| Sem 3 package | A Streamlit web app, not a browser extension. |
+| Sem 3 package | A Streamlit web app, not a browser extension. *Superseded on 1 Dec 2026: the demo reuses the SentinelIQ shell (FastAPI, React dashboard, popup extension) with V3 as the only live engine; see section 4.5.* |
 | Explanation wording in the app | Based on URL parts the model sees. "No HTTPS" cannot be a reason, because the scheme is removed before the model sees the URL. |
 | Well-known sites in the app | A small, disclosed allowlist in the app layer; demo mainly on held-out test URLs. |
 | Order of work | Experiment first, app second, report and slides last. |
@@ -330,10 +330,12 @@ Paired test of the first row against the third: the explainer pair agrees more o
 | 3 | Write the V3 experiment protocol | `documentation/v3_protocol.md`, fixing every choice listed in 4.2 | Aryan approves it before any explainer code runs |
 | 4 | Build the segment explainer and run a 20-URL pilot (5 per predicted class) | One explanation function; pilot runtime, segment counts, LIME fit, sample perturbed URLs | The protocol's gates are applied and the full-run sample size is set |
 | 5 | Full experiment and analysis | Per-URL agreement, per-class results, chance level, timing, figures | Results saved to `results/v3/xai/` |
-| 6 | Web app | Streamlit page: URL in; class, probabilities and highlighted segments out | Runs locally on demo URLs |
+| 6 | Demo app | SentinelIQ shell in `demo/sentineliq/` (FastAPI + React dashboard + popup extension): URL in; class, probabilities and highlighted segments out | Runs locally on demo URLs; 56 demo tests pass |
 | 7 | Report and slides | LaTeX report, presentation | Submitted |
 
-**Status on 16 Nov 2026: stages 1–5 are done.** The null baseline is in section 3.3, the freeze is `results/v3/freeze.json`, the protocol is `documentation/v3_protocol.md`, the pilot passed every gate (`results/v3/xai/pilot/`), and the main result is in section 3.6. No fallback was needed. Stage 6, the web app, is next.
+**Status on 16 Nov 2026: stages 1–5 are done.** The null baseline is in section 3.3, the freeze is `results/v3/freeze.json`, the protocol is `documentation/v3_protocol.md`, the pilot passed every gate (`results/v3/xai/pilot/`), and the main result is in section 3.6. No fallback was needed.
+
+**Status on 1 Dec 2026: stage 6 is done** (section 4.5, `demo/README.md`). Stage 7, the report and slides, is next. App screenshots are still to be taken by hand.
 
 The working plan for stages 1–4 was `.cursor/plans/v3_freeze,_null,_protocol,_pilot_4a645f5a.plan.md` (completed).
 
@@ -375,16 +377,27 @@ Before any fallback, the experiment is scaled down: if LIME is unstable its samp
 
 If the signal gate fails, or scaling down is not enough, the paper reverts to the position already documented in Draft 3: V3 is the classifier, the V2 study is the explanation experiment, and the two are kept explicitly separate. Stages 1 and 2 are useful under either outcome.
 
-## 4.5 Web app outline (Stage 6)
+## 4.5 Demo app (Stage 6, built 1 Dec 2026)
 
-- One Streamlit page; the model is loaded once at start. A web app and not a browser extension: the model is a 111 MB Python stack, so an extension would need this backend anyway.
+**Packaging.** The demo reuses the shell of SentinelIQ, our team's hackathon project ([igaryanthakur/sentineliq](https://github.com/igaryanthakur/sentineliq), commit `13cc582`): a FastAPI backend, a React dashboard and a Chrome extension, trimmed into `demo/sentineliq/`. The planned one-page Streamlit app (`.cursor/plans/v3_web_app_7c2e91b4.plan.md`) was not built; its rules below carry over unchanged. Run instructions and tests are in `demo/README.md`.
+
+- **Only URL analysis is live, and only V3 powers it.** The hackathon's BERT model, WHOIS, page fetch, Safe Browsing, LLM narration and Firebase are not used. Its phishing-text, prompt-injection, anomaly and email engines stay in the folder but are never imported; the API answers "Not part of this research demo" for them, and the dashboard shows them locked. This must be said aloud once in the presentation.
+- The backend loads the frozen V3 stack once at start (a few seconds) and checks four model files against `results/v3/freeze.json`. The bridge `backend/engines/v3_url.py` calls the research code (`StackModel`, `units`, `coalition_values`, `exact_shapley`, `normalize_url`) unchanged.
+- The extension is a popup that reads only the current tab's address and sends it to the local backend; it does not read pages, block sites or need a login. If it fails on the day, the dashboard's URL box gives the same result.
+- Risk score on screen = 100 × (1 − P(benign)), so it comes from the model alone. The briefing is a template built only from the probabilities and segment effects; no language model is used.
+- Tests (56, `demo/sentineliq/backend/tests/`): probabilities equal `check.py` within 1e-6; effects add up to full score minus baseline within 1e-6; one main-run URL reproduces its saved delete-rule Shapley values within 1e-9; the held-out examples reproduce their saved test predictions; the allowlist cases; the stub for other threat types; `check_frozen("v3")` stays clean.
+- Example URLs: 10 held-out test URLs drawn by `make_examples.py` (seed 42, pilot and main XAI URLs excluded) and picked by hand for being inoffensive on a projector, including one wrong prediction each way; plus the three everyday URLs in section 3.4. The pick is a presentation choice, not a result.
+- Measured on 1 Dec 2026 through the demo, matching section 3.4: `google.com` phishing 88.0% (with every part deleted the score is 95.3%; `com` −4.6 and `google` −2.6 points); Gmail inbox phishing 92.9% (baseline 92.1%; `com` −13.2, `mail` +6.3 and +4.4); fake PayPal benign 91.3% (baseline 36.0%; `xyz` +55.8, `com` +22.6, `login` +17.7, `verify` −22.2). These are anecdotes, not a measurement.
+
+Rules carried over from the Streamlit plan:
+
 - Input: a URL. It is cleaned the same way as the training data and is never opened or fetched.
 - Output: cleaned URL, predicted class, four probabilities, and the URL with its segments coloured.
 - One explainer: exact SHAP with the delete rule, the protocol's primary setting. The two explainers agree closely (section 3.6), so showing both adds nothing for a user.
 - Two colours: segments that push towards the predicted class and segments that push away from it. No one-directional "flagged because" list, because for most phishing results the segments lower the score (section 3.6).
 - "No HTTPS" is never shown as a reason; the scheme is removed before the model sees the URL.
 - A line saying how the reasons are computed (parts of the URL are deleted and the URL is re-scored), and a note when the URL has fewer than 6 segments that such URLs were outside the study.
-- Allowlist check for a small set of well-known domains, shown on screen as an app-level rule, with the model's own answer still visible. It never enters any reported accuracy figure.
+- Allowlist check for a small set of well-known domains (`backend/data/allowlist.txt`, 20 domains; matches the real hostname or its subdomains only), shown on screen as an app-level rule, with the model's own answer still visible. It never enters any reported accuracy figure.
 - Example buttons that load held-out test URLs.
 - A visible note that this is a research demonstration trained on an old dataset.
 

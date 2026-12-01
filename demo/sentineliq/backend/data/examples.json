@@ -1,0 +1,20 @@
+{
+  "note": "Presentation choice, not a research result. Held-out URLs were drawn by make_examples.py (seed 42, pilot and main XAI samples excluded) and picked by hand for being inoffensive on a projector. Everyday URLs are not from the dataset.",
+  "held_out": [
+    {"label": "benign", "row_id": 254095, "true": "benign", "pred": "benign", "url": "archive.org/stream/introdlatinboo00harkuoft/introdlatinboo00harkuoft_djvu.txt"},
+    {"label": "benign", "row_id": 332934, "true": "benign", "pred": "benign", "url": "experiencefestival.com/a/1971_in_sports_-_Births/id/4739151"},
+    {"label": "defacement", "row_id": 193515, "true": "defacement", "pred": "defacement", "url": "swaledaleroadrunners.co.uk/news/473-photos-of-richmond-castle-10k"},
+    {"label": "defacement", "row_id": 492639, "true": "defacement", "pred": "defacement", "url": "coratradecenter.ro/despre/compania?start=5"},
+    {"label": "malware", "row_id": 533329, "true": "malware", "pred": "malware", "url": "mitsui-jyuku.mixh.jp/uploads/79143fvasea.exe"},
+    {"label": "malware", "row_id": 536287, "true": "malware", "pred": "malware", "url": "192.236.147.189/bins/blxntz.spc"},
+    {"label": "phishing", "row_id": 133900, "true": "phishing", "pred": "phishing", "url": "verify-account-information-step-checkingid.com"},
+    {"label": "phishing", "row_id": 507038, "true": "phishing", "pred": "phishing", "url": "the-rooks.co.uk/gallery/Netflix/main/"},
+    {"label": "wrong: phishing called benign", "row_id": 587760, "true": "phishing", "pred": "benign", "url": "usbank.com/cgi_w/cfm/personal/sub_global/usb_internet_banking.cfm"},
+    {"label": "wrong: benign called phishing", "row_id": 41040, "true": "benign", "pred": "phishing", "url": "acus.org/users/james-jones"}
+  ],
+  "everyday": [
+    {"label": "google.com", "url": "https://www.google.com"},
+    {"label": "Gmail inbox", "url": "https://mail.google.com/mail/u/0/"},
+    {"label": "fake PayPal", "url": "http://paypal.com.secure-login.verify-account.xyz/update"}
+  ]
+}

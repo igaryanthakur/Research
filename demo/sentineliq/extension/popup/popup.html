@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" alt="" />
+    <div>
+      <div class="brand">Sentinel<span>IQ</span></div>
+      <div class="sub">V3 URL research demo</div>
+    </div>
+    <div id="status" class="status">checking…</div>
+  </header>
+
+  <form id="form">
+    <input id="url" spellcheck="false" placeholder="URL to check" />
+    <button id="go" type="submit">Analyse</button>
+  </form>
+  <p class="hint">Reads the text of the address only; the page is never fetched.</p>
+
+  <div id="error" class="error" hidden></div>
+
+  <section id="result" hidden>
+    <div id="verdict" class="verdict"></div>
+    <div id="allow" class="allow" hidden></div>
+    <div id="cleaned" class="cleaned"></div>
+    <div class="legend"><i class="raise"></i> raises <b class="cls"></b> score <i class="lower"></i> lowers it</div>
+    <p id="baseline" class="baseline"></p>
+    <div id="bars"></div>
+    <div id="note" class="note" hidden></div>
+    <button id="open" class="open" type="button">Open full analysis in dashboard →</button>
+  </section>
+
+  <footer>Research demo · not a security product · other hackathon engines are off</footer>
+  <script src="popup.js"></script>
+</body>
+</html>

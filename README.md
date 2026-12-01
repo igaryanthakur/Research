@@ -4,7 +4,7 @@ Four-class URL classification (benign, defacement, malware, phishing) from the t
 
 The repository serves two outputs:
 
-- **Sem 3 research project:** the V3 classifier, a small web app that classifies a URL and shows which parts of it drove the result, and the report.
+- **Sem 3 research project:** the V3 classifier, a demo app (SentinelIQ shell, `demo/`) that classifies a URL and shows which parts of it drove the result, and the report.
 - **Sem 4 research paper:** a short paper on SHAP vs LIME agreement and cost for malicious-URL classification.
 
 ## Current results
@@ -34,10 +34,11 @@ Done:
   - agreement differs by predicted class (delete masking): benign 0.884, defacement 0.920, malware 0.744, phishing 0.640;
   - the masking rule matters more than the explainer: the same explainer under delete vs placeholder masking gives a mean top-3 Jaccard of only **0.492** (SHAP) and 0.510 (LIME);
   - exact SHAP needs 2^n model calls (median 256) and LIME always 1,000; median time 144 ms vs 439 ms.
+- **Demo app** in `demo/sentineliq/` (see `demo/README.md`): the SentinelIQ hackathon shell (FastAPI backend, React dashboard, popup extension) with the frozen V3 stack as the only live engine. It shows the prediction, the four probabilities, and exact SHAP effects of each URL part (delete rule), with a disclosed allowlist. 56 demo tests pass.
 
 Not done yet:
 
-- The web app.
+- App screenshots (to be taken by hand).
 - The final report and slides.
 
 The V2 explanation results describe V2 only. They must not be presented as explanations of V3, and the V2 and V3 agreement numbers are not comparable (36 engineered features vs URL segments).
@@ -49,8 +50,8 @@ Stages, in order:
 3. Write and approve the V3 experiment protocol. *(done)*
 4. Build the segment explainer and run a 20-URL pilot (5 per predicted class). *(done)*
 5. Run the full V3 experiment and analysis. *(done)*
-6. Build the Streamlit web app. *(next)*
-7. Write the report and slides.
+6. Build the demo app (`demo/sentineliq/`). *(done)*
+7. Write the report and slides. *(next)*
 
 `documentation/project_documentation_draft4.md` holds the full plan, the proposal draft, the main result (section 3.6) and a plain-English guide.
 
@@ -71,6 +72,9 @@ malicious_url_xai/
 ├── check.py                   # latest-model URL prediction
 ├── artifacts/                 # generated models/features (not in git)
 └── results/                   # saved metrics and XAI outputs
+demo/
+├── README.md                  # how to run the Stage 6 demo
+└── sentineliq/                # backend (V3 only), frontend, extension
 documentation/
 ├── project_documentation_draft.md    # V1 record
 ├── project_documentation_draft2.md   # V2 and V2 SHAP/LIME record
@@ -117,7 +121,7 @@ The saved XGBoost model prints a GPU-to-CPU fallback warning on a machine withou
 python check.py "https://example.com/path"
 ```
 
-`check.py` selects the latest available model, currently V3, and prints the normalized URL, predicted class and four class probabilities. It does not yet print explanations.
+`check.py` selects the latest available model, currently V3, and prints the normalized URL, predicted class and four class probabilities. For the explanation of a single URL, use the demo app (`demo/README.md`).
 
 Known behaviour: the model misjudges some everyday URLs. On 14 Nov 2026 it labelled `https://www.google.com` as phishing (88%) and an obviously fake PayPal URL as benign (91%). In the dataset, short bare-domain URLs are mostly phishing, and the model learned that pattern. Treat the tool as a research demonstration, not a security product.
 
