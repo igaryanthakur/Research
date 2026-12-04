@@ -28,8 +28,9 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
 
 ## Requirements
 
-- The V3 artifacts in `malicious_url_xai/artifacts/v3/` (not in git; download as described in the
-  main README). The backend checks four model files against `results/v3/freeze.json` at start.
+- The V3 artifacts in `malicious_url_xai/artifacts/v3/` (not in git; copy the folder from a machine
+  that has it, see "How to run" in the main README). The backend checks four model files against
+  `results/v3/freeze.json` at start.
 - The research venv `malicious_url_xai/.venv` plus four web packages:
   `malicious_url_xai\.venv\Scripts\python.exe -m pip install -r demo\sentineliq\backend\requirements.txt`
 - Node.js 20+ for the dashboard.

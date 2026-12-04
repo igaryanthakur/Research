@@ -17,6 +17,61 @@ The repository serves two outputs:
 
 V3 is final and frozen at 94.85%. No further training or tuning is planned.
 
+## How to run
+
+All commands are for Windows PowerShell, starting from the repository root.
+
+### Requirements
+
+- Python 3.13 and Node.js 20 or newer.
+- The trained model files in `malicious_url_xai/artifacts/` (about 1 GB, **not in git**). On a new machine, copy this folder over from a machine that has it. Do not retrain to recreate it: `train_v3.py final` refuses to run once `results/v3/test_metrics.json` exists, and the demo checks the model files against the checksums in `results/v3/freeze.json`.
+
+### One-time setup
+
+```powershell
+cd malicious_url_xai
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-lock.txt
+pip install -r ..\demo\sentineliq\backend\requirements.txt
+cd ..\demo\sentineliq\frontend
+npm install
+```
+
+The first `pip install` covers the research code; the second adds the four web packages the demo backend needs (FastAPI, Uvicorn, python-multipart, httpx).
+
+### Run the demo app
+
+Terminal 1, the backend (wait for `V3 ready ... model files match freeze.json: True`, a few seconds):
+
+```powershell
+cd demo\sentineliq\backend
+..\..\..\malicious_url_xai\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal 2, the dashboard:
+
+```powershell
+cd demo\sentineliq\frontend
+npm run dev
+```
+
+Open http://127.0.0.1:5000/dashboard, paste a URL and press **Analyse**, or click one of the example buttons. Adding `?url=<address>` to the dashboard link analyses that address straight away. The footer shows "V3 backend online" once the dashboard reaches the backend. Stop either server with `Ctrl+C`.
+
+The optional browser extension and further detail are in `demo/README.md`.
+
+### Run from the command line
+
+```powershell
+cd malicious_url_xai
+.\.venv\Scripts\Activate.ps1
+python check.py "https://example.com/path"     # classify one URL
+python -m pytest                               # research tests
+python train_v3.py verify                      # saved model reloads and matches its test results
+```
+
+On a machine without a GPU, XGBoost prints several "Changing updater ... / No visible GPU" warnings when it loads. They are harmless.
+
 ## Status and direction
 
 Done:
@@ -86,31 +141,24 @@ documentation/
 └── day3_log.txt
 ```
 
-## Setup
+## Verify the current project
 
-From the repository root in Windows PowerShell:
+Setup is described under [How to run](#how-to-run). Always activate `malicious_url_xai\.venv` before running project commands.
 
 ```powershell
 cd malicious_url_xai
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-lock.txt
-```
-
-Always activate `.venv` before running project commands.
-
-## Verify the current project
-
-```powershell
 python -m pytest
 python train_v3.py verify
+cd ..\demo\sentineliq\backend
+..\..\..\malicious_url_xai\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Expected status (tests last confirmed 15 Nov 2026, `verify` 14 Nov 2026):
+Expected status (all last confirmed 3 Dec 2026):
 
 ```text
-70 passed
+70 passed                                                            # research tests
 Verified: final model reloads and matches saved test probabilities.
+56 passed                                                            # demo tests, about 2 minutes
 ```
 
 The saved XGBoost model prints a GPU-to-CPU fallback warning on a machine without a visible GPU. Verification is successful when it exits with code 0 and prints the message above.
