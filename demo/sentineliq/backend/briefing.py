@@ -39,6 +39,7 @@ def _named(parts, sign: int) -> str:
 def briefing(r: dict) -> dict:
     cls = r["predicted_class"]
     p = r["probabilities"][cls]
+    explained = r.get("explained", True)
     lines = []
     if r["allowlist_match"]:
         lines.append(f"{r['allowlist_match']} is on this demo's disclosed allowlist of well-known "
@@ -46,7 +47,9 @@ def briefing(r: dict) -> dict:
                      f"{cls} {pct(p)}. Being well known does not mean this exact page is harmless.")
     lines.append(f"The model predicts {cls} ({pct(p)}).")
 
-    if r["n_units"] == 0:
+    if not explained:
+        lines.append("Segment explanation was skipped for a faster scan.")
+    elif r["n_units"] == 0:
         lines.append("This address has no letter or digit parts, so there is nothing to explain.")
     else:
         lines.append(f"With every part of the address deleted ('{r['empty_string']}') the model "

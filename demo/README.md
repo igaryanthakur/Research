@@ -8,7 +8,7 @@ It reuses the look of **SentinelIQ**, a hackathon project by our team
 ([igaryanthakur/sentineliq](https://github.com/igaryanthakur/sentineliq), commit `13cc582`).
 In this demo **only URL analysis is live**, and it is powered by V3 only. The hackathon's
 BERT, WHOIS, DOM fetch, Safe Browsing, Gemini/Featherless narration, Firebase and the
-phishing-text, prompt-injection, anomaly and email engines are **not used**. The other engine
+phishing-text, prompt-injection, anomaly and email-body engines are **not used**. The other engine
 files are kept in `sentineliq/backend/` for reference but are never imported; the API answers
 `501 Not part of this research demo` for those threat types.
 
@@ -33,7 +33,7 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
   `results/v3/freeze.json` at start.
 - The research venv `malicious_url_xai/.venv` plus four web packages:
   `malicious_url_xai\.venv\Scripts\python.exe -m pip install -r demo\sentineliq\backend\requirements.txt`
-- Node.js 20+ for the dashboard.
+- Node.js 20+ for the dashboard (and for the optional extension unit tests).
 
 ## Run (three steps, from the repository root, PowerShell)
 
@@ -53,24 +53,67 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
 
    Open http://127.0.0.1:5000/dashboard. `?url=...` in the address analyses that URL directly.
 
-3. Extension (optional): Chrome or Edge, `chrome://extensions`, Developer mode on, "Load unpacked",
-   choose `demo\sentineliq\extension`. The popup reads only the current tab's address, sends it to
-   the local backend, and has a button to open the full analysis in the dashboard. If the extension
-   fails on the day, use the dashboard's URL box; it shows the same result.
+3. Extension: Chrome or Edge → `chrome://extensions` → Developer mode on → **Load unpacked** →
+   choose `demo\sentineliq\extension` (no build step). Reload the extension after code changes.
+
+### Extension behaviour (V3 URL only)
+
+| Trigger | What is sent | API |
+|--------|----------------|-----|
+| Page load / SPA URL change | Current page URL | `POST /api/v1/analyze` with `explain=true` |
+| Link hover / mail links | Link URL | same endpoint with `explain=false` (predict only, faster) |
+| Popup Analyse | URL in the box | `explain=true` |
+
+- **Badge** on the toolbar icon shows OK / ! / ERR / — (bypassed).
+- **Hover** shows a floating tooltip next to the link (all verdicts, including benign), after a short
+  “scanning…” state while V3 responds. Reload the page after loading/reloading the extension so the
+  content script is injected.
+- **Click block**: if a link was already scored **MALICIOUS** with risk ≥ 65, navigation is stopped and
+  `blocked.html` offers Go back / safe search / **Proceed anyway** (1-hour scoped allow, persisted in
+  `chrome.storage.local` so it survives service-worker restarts). Pending or failed scans never block.
+- **Gmail / Outlook**: content script extracts up to 8 external links from the open message and scores
+  those URLs with V3. Email body, sender, and attachments are **not** sent to the backend.
+- **Bypass** (chrome://, localhost/private IPs, first-party demo hosts): shown as **Not scanned**, never as benign.
+- **Backend down**: popup and badge show an explicit error. Failures are never cached as verdicts.
+
+Popup settings allow changing the backend base URL; only `http://127.0.0.1` and `http://localhost`
+are accepted.
+
+### Privacy (what leaves the browser)
+
+- **Sent:** URL strings only, to the configured local backend (`127.0.0.1` / `localhost` by default).
+- **Never sent:** page HTML, passwords, cookies, tokens, full email bodies, or credentials.
+- **Local cache:** successful URL verdicts in the service worker (TTL 30 minutes, max 500 entries);
+  recent history (50 items) and the proceed-anyway allow list in `chrome.storage.local`.
+- Permissions: `storage`, `activeTab`, `tabs`, `webNavigation`, `alarms`, plus host access to the
+  local API. Content scripts match `http(s)` pages and Gmail/Outlook hosts listed in `manifest.json`.
+
+## API notes
+
+```http
+POST /api/v1/analyze
+Content-Type: multipart/form-data
+
+threat_type=url
+content=https://example.com/path
+explain=true|false   # default true; false = predict only (no segment SHAP)
+```
+
+Other `threat_type` values still return `501`.
 
 ## Tests
 
 ```powershell
 cd demo\sentineliq\backend
 ..\..\..\malicious_url_xai\.venv\Scripts\python.exe -m pytest -q
+
+cd ..\extension
+node --test shared\utils.test.mjs
 ```
 
-56 tests, including: probabilities equal `check.py` within 1e-6; effects add up within 1e-6; one
-main-run URL reproduces `results/v3/xai/main/shap_values.csv` (delete rule) within 1e-9; held-out
-examples reproduce their saved test predictions; allowlist match and the four must-not-match cases
-(`paypal.com.secure-login.verify-account.xyz/update`, `google.com@evil.example/login`,
-`evil.example/google.com`, `notgoogle.com`); other threat types get the 501 stub; `check_frozen("v3")`
-is still clean.
+Backend tests cover V3 probabilities vs `check.py`, SHAP additivity, allowlist, 501 stubs, and the
+fast `explain=false` path. Extension tests cover URL normalize, bypass, cache TTL/error handling,
+block threshold, and whitelist TTL.
 
 ## Example URLs
 
@@ -85,16 +128,17 @@ research result. Three everyday URLs the model gets wrong are included on purpos
 Research demo, not a security product. Old public dataset. It reads only the text of the URL and
 never opens it. The allowlist is disclosed. URLs with fewer than 6 parts were outside the
 explanation study (the page says so when it happens). The hackathon engines are switched off.
+Richer non-technical explanations are planned later; the popup currently uses the existing template briefing.
 
 ## Layout
 
 ```text
 demo/sentineliq/
-  backend/   main.py (V3 only), routers/analyze.py, engines/v3_url.py (bridge to the research code),
-             briefing.py, data/ (allowlist, examples), tests/, make_examples.py,
-             hackathon files not loaded: config.py, engines/{phishing,prompt_injection,anomaly,...}.py,
-             scoring/, xai/, db/
+  backend/   main.py (V3 only), routers/analyze.py (explain flag), engines/v3_url.py,
+             briefing.py, data/, tests/, make_examples.py,
+             hackathon files not loaded: config.py, engines/{phishing,...}.py, scoring/, xai/, db/
   frontend/  React + Vite + Tailwind; landing page and URL-only dashboard
-  extension/ Manifest V3 popup (activeTab only)
+  extension/ MV3 service worker, content scripts, blocked interstitial, popup
+             shared/utils.js (+ Node tests)
   assets/    SentinelIQ logo
 ```

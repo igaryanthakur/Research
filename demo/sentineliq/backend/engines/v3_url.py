@@ -76,7 +76,7 @@ class V3UrlEngine:
     def proba(self, cleaned: str) -> np.ndarray:
         return self.model.predict_proba([cleaned])[0]
 
-    def analyze(self, raw: str) -> dict:
+    def _prepare(self, raw: str) -> tuple[str, str]:
         raw = str(raw).strip()
         if not raw:
             raise InputError("Enter a URL.")
@@ -85,6 +85,38 @@ class V3UrlEngine:
         cleaned = normalize_url(raw)
         if not cleaned:
             raise InputError("Nothing is left of this URL after removing the scheme and www.")
+        return raw, cleaned
+
+    def analyze_fast(self, raw: str) -> dict:
+        """Predict only (no segment SHAP). Same class probabilities as analyze()."""
+        raw, cleaned = self._prepare(raw)
+        with self._lock:
+            start = time.perf_counter()
+            proba = self.proba(cleaned)
+            elapsed_ms = (time.perf_counter() - start) * 1000
+        cls = int(np.argmax(proba))
+        predicted = self.classes[cls]
+        n_seg = len(segments(cleaned))
+        return {
+            "input": raw,
+            "cleaned": cleaned,
+            "predicted_class": predicted,
+            "probabilities": {c: float(p) for c, p in zip(self.classes, proba)},
+            "allowlist_match": allowlist_match(cleaned, self.allowlist),
+            "n_segments": n_seg,
+            "n_units": 0,
+            "in_study_range": n_seg >= MIN_SEGMENTS,
+            "parts": [],
+            "v_full": float(proba[cls]),
+            "v_empty": float(proba[cls]),
+            "empty_string": "",
+            "model_calls": 1,
+            "explain_ms": float(elapsed_ms),
+            "explained": False,
+        }
+
+    def analyze(self, raw: str) -> dict:
+        raw, cleaned = self._prepare(raw)
 
         with self._lock:
             start = time.perf_counter()
@@ -127,4 +159,5 @@ class V3UrlEngine:
             "empty_string": strings[0],
             "model_calls": int(calls),
             "explain_ms": float(explain_ms),
+            "explained": True,
         }

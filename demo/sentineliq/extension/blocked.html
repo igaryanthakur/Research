@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SentinelIQ — navigation blocked</title>
+  <link rel="stylesheet" href="blocked.css" />
+</head>
+<body>
+  <main class="card" role="alertdialog" aria-labelledby="title" aria-describedby="expl">
+    <p class="eyebrow">Research demo · V3 URL model</p>
+    <h1 id="title">This destination looks unsafe</h1>
+    <p id="meta" class="meta"></p>
+    <p id="dest" class="dest"></p>
+    <p id="expl" class="expl"></p>
+    <p id="action" class="action"></p>
+    <div class="row">
+      <a class="safe" href="https://www.google.com/">Go somewhere safe</a>
+      <button type="button" id="back">Go back</button>
+    </div>
+    <details class="proceed">
+      <summary>Proceed anyway (not recommended)</summary>
+      <p>This records a one-hour allow for this URL, then navigates. The model’s answer does not change.</p>
+      <label class="check">
+        <input type="checkbox" id="confirm" />
+        I understand the risk and want to continue
+      </label>
+      <button type="button" id="go" disabled>Proceed in 5…</button>
+    </details>
+  </main>
+  <script src="blocked.js"></script>
+</body>
+</html>

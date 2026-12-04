@@ -18,17 +18,39 @@ NOT_IN_DEMO = ("Not part of this research demo: only URL analysis with the V3 mo
                "The '{t}' engine is kept in the code from the hackathon version but is not loaded.")
 EXAMPLES_FILE = Path(__file__).resolve().parent.parent / "data" / "examples.json"
 
+TRUTHY = {"1", "true", "yes", "on"}
+FALSY = {"0", "false", "no", "off"}
+
+
+def parse_explain(value: str) -> bool:
+    """Form flag: default True. Accept common true/false strings."""
+    raw = str(value).strip().lower()
+    if raw in FALSY:
+        return False
+    if raw in TRUTHY or raw == "":
+        return True
+    raise HTTPException(status_code=400, detail="explain must be true or false.")
+
 
 @router.post("/analyze")
-def analyze(request: Request, threat_type: str = Form(...), content: str = Form("")) -> dict:
+def analyze(
+    request: Request,
+    threat_type: str = Form(...),
+    content: str = Form(""),
+    explain: str = Form("true"),
+) -> dict:
     if threat_type in HACKATHON_THREAT_TYPES:
         raise HTTPException(status_code=501, detail=NOT_IN_DEMO.format(t=threat_type))
     if threat_type not in LIVE_THREAT_TYPES:
         raise HTTPException(status_code=400, detail=f"Unknown threat_type '{threat_type}'.")
 
+    do_explain = parse_explain(explain)
     start = time.monotonic()
     try:
-        r = request.app.state.url_engine.analyze(content)
+        if do_explain:
+            r = request.app.state.url_engine.analyze(content)
+        else:
+            r = request.app.state.url_engine.analyze_fast(content)
     except InputError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -47,7 +69,9 @@ def analyze(request: Request, threat_type: str = Form(...), content: str = Form(
         **briefing(r),
         "processing_time_ms": int((time.monotonic() - start) * 1000),
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "detection_mode": "v3_stack_exact_segment_shap",
+        "detection_mode": (
+            "v3_stack_exact_segment_shap" if do_explain else "v3_stack_predict_only"
+        ),
         "v3": r,
     }
 

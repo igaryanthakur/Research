@@ -58,7 +58,7 @@ npm run dev
 
 Open http://127.0.0.1:5000/dashboard, paste a URL and press **Analyse**, or click one of the example buttons. Adding `?url=<address>` to the dashboard link analyses that address straight away. The footer shows "V3 backend online" once the dashboard reaches the backend. Stop either server with `Ctrl+C`.
 
-The optional browser extension and further detail are in `demo/README.md`.
+The browser extension (auto page/link/mail-URL scans via V3) and further detail are in `demo/README.md`.
 
 ### Run from the command line
 
@@ -89,7 +89,7 @@ Done:
   - agreement differs by predicted class (delete masking): benign 0.884, defacement 0.920, malware 0.744, phishing 0.640;
   - the masking rule matters more than the explainer: the same explainer under delete vs placeholder masking gives a mean top-3 Jaccard of only **0.492** (SHAP) and 0.510 (LIME);
   - exact SHAP needs 2^n model calls (median 256) and LIME always 1,000; median time 144 ms vs 439 ms.
-- **Demo app** in `demo/sentineliq/` (see `demo/README.md`): the SentinelIQ hackathon shell (FastAPI backend, React dashboard, popup extension) with the frozen V3 stack as the only live engine. It shows the prediction, the four probabilities, and exact SHAP effects of each URL part (delete rule), with a disclosed allowlist. 56 demo tests pass.
+- **Demo app** in `demo/sentineliq/` (see `demo/README.md`): the SentinelIQ hackathon shell (FastAPI backend, React dashboard, MV3 extension with auto page/link/mail-URL scans) with the frozen V3 stack as the only live engine. It shows the prediction, the four probabilities, and exact SHAP effects of each URL part (delete rule), with a disclosed allowlist. 60 demo tests pass.
 
 Not done yet:
 
@@ -129,7 +129,7 @@ malicious_url_xai/
 └── results/                   # saved metrics and XAI outputs
 demo/
 ├── README.md                  # how to run the Stage 6 demo
-└── sentineliq/                # backend (V3 only), frontend, extension
+└── sentineliq/                # backend (V3 only), frontend, MV3 extension (auto URL scan)
 documentation/
 ├── project_documentation_draft.md    # V1 record
 ├── project_documentation_draft2.md   # V2 and V2 SHAP/LIME record
@@ -158,8 +158,9 @@ Expected status (all last confirmed 3 Dec 2026):
 ```text
 70 passed                                                            # research tests
 Verified: final model reloads and matches saved test probabilities.
-56 passed                                                            # demo tests, about 2 minutes
+60 passed                                                            # demo tests, about 2 minutes
 ```
+
 
 The saved XGBoost model prints a GPU-to-CPU fallback warning on a machine without a visible GPU. Verification is successful when it exits with code 0 and prints the message above.
 

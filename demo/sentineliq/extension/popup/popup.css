@@ -34,8 +34,22 @@ button:disabled { opacity: 0.5; cursor: default; }
 .verdict.MALICIOUS { border-color: rgba(244,63,94,0.4); color: #fb7185; background: rgba(244,63,94,0.06); }
 .verdict.BENIGN { border-color: rgba(52,211,153,0.4); color: #34d399; background: rgba(52,211,153,0.06); }
 .verdict.WELL_KNOWN { border-color: rgba(125,211,252,0.4); color: #7dd3fc; background: rgba(125,211,252,0.06); }
+.verdict.BYPASSED { border-color: rgba(161,161,170,0.45); color: #a1a1aa; background: rgba(161,161,170,0.08); }
+.verdict.ERROR { border-color: rgba(251,191,36,0.45); color: #fbbf24; background: rgba(251,191,36,0.08); }
 .verdict span { color: #d4d4d8; font-size: 11px; }
 .allow { padding: 8px 10px; margin-bottom: 8px; border-radius: 8px; font-size: 11px; color: #bae6fd; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); }
+.state { margin: 0 0 10px; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.04); color: #a1a1aa; }
+.state.ok { color: #67e8f9; }
+.state.err { color: #fda4af; }
+.state.bypass { color: #a1a1aa; }
+.state.pending { color: #c4b5fd; }
+.brief { margin: 0 0 8px; color: #d4d4d8; font-size: 11px; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+.settings { margin-top: 12px; color: #a1a1aa; font-size: 11px; }
+.settings summary { cursor: pointer; font-weight: 700; color: #e4e4e7; }
+.settings label { display: block; margin: 8px 0 4px; }
+.setrow { display: flex; gap: 6px; }
+.setrow button { padding: 8px 12px; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; background: #334155; color: #e2e8f0; }
 
 .cleaned { font: 12px ui-monospace, Consolas, monospace; word-break: break-all; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,0.5); }
 .cleaned .p { border-radius: 3px; padding: 0 1px; color: #fff; }

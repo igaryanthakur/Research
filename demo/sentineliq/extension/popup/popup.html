@@ -11,29 +11,43 @@
       <div class="brand">Sentinel<span>IQ</span></div>
       <div class="sub">V3 URL research demo</div>
     </div>
-    <div id="status" class="status">checking…</div>
+    <div id="status" class="status" aria-live="polite">checking…</div>
   </header>
 
+  <div id="state" class="state" aria-live="polite">Loading tab result…</div>
+
   <form id="form">
+    <label class="sr" for="url">URL to check</label>
     <input id="url" spellcheck="false" placeholder="URL to check" />
     <button id="go" type="submit">Analyse</button>
   </form>
-  <p class="hint">Reads the text of the address only; the page is never fetched.</p>
+  <p class="hint">Sends the URL text only to the local V3 backend. Page HTML and passwords are never collected.</p>
 
-  <div id="error" class="error" hidden></div>
+  <div id="error" class="error" hidden role="alert"></div>
 
   <section id="result" hidden>
     <div id="verdict" class="verdict"></div>
     <div id="allow" class="allow" hidden></div>
+    <p id="brief" class="brief"></p>
     <div id="cleaned" class="cleaned"></div>
-    <div class="legend"><i class="raise"></i> raises <b class="cls"></b> score <i class="lower"></i> lowers it</div>
+    <div id="legend" class="legend"><i class="raise"></i> raises <b class="cls"></b> score <i class="lower"></i> lowers it</div>
     <p id="baseline" class="baseline"></p>
     <div id="bars"></div>
     <div id="note" class="note" hidden></div>
     <button id="open" class="open" type="button">Open full analysis in dashboard →</button>
   </section>
 
-  <footer>Research demo · not a security product · other hackathon engines are off</footer>
-  <script src="popup.js"></script>
+  <details class="settings">
+    <summary>Settings</summary>
+    <label for="api">Backend base URL</label>
+    <div class="setrow">
+      <input id="api" spellcheck="false" placeholder="http://127.0.0.1:8000" />
+      <button type="button" id="saveApi">Save</button>
+    </div>
+    <p class="hint">Only http://127.0.0.1 and http://localhost are allowed.</p>
+  </details>
+
+  <footer>Research demo · not a security product · URL text only</footer>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>
