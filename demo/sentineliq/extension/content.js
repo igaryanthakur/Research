@@ -85,7 +85,6 @@
 
   function borderFor(verdict) {
     if (verdict === 'MALICIOUS') return '#fb7185';
-    if (verdict === 'WELL_KNOWN') return '#38bdf8';
     if (verdict === 'ERROR') return '#fbbf24';
     if (verdict === 'BYPASSED') return '#a1a1aa';
     return '#34d399';
@@ -95,11 +94,8 @@
     if (!result) return 'No result';
     if (result.verdict === 'ERROR') return `SentinelIQ · scan error`;
     if (result.verdict === 'BYPASSED') return `SentinelIQ · not scanned (local/bypass)`;
-    const cls = result.v3?.predicted_class || 'unknown';
-    if (result.verdict === 'WELL_KNOWN') {
-      return `SentinelIQ · well-known · model: ${cls} · risk ${result.risk_score}`;
-    }
-    return `SentinelIQ · ${cls} · ${result.verdict} · risk ${result.risk_score}`;
+    const cls = result.v3?.predicted_class || result.verdict || 'unknown';
+    return `SentinelIQ · ${cls} · risk ${result.risk_score}`;
   }
 
   function ensureTooltip() {
@@ -243,15 +239,11 @@
       if (!shouldBlockLocal(result)) return;
       e.preventDefault();
       e.stopPropagation();
-      const q = new URLSearchParams({
-        url,
-        verdict: result.verdict,
-        risk: String(result.risk_score ?? ''),
-        class: result.v3?.predicted_class || '',
-        explanation: (result.explanation || '').slice(0, 800),
-        action: (result.action || '').slice(0, 400),
+      // Ask the service worker to persist the briefing, then open the interstitial
+      chrome.runtime.sendMessage({ type: 'STORE_BLOCK', url, result }, () => {
+        const q = new URLSearchParams({ url });
+        location.assign(chrome.runtime.getURL(`blocked.html?${q.toString()}`));
       });
-      location.assign(chrome.runtime.getURL(`blocked.html?${q.toString()}`));
     },
     true,
   );

@@ -100,9 +100,7 @@
         ? '#4c0519'
         : worst === 'ERROR'
           ? '#451a03'
-          : worst === 'WELL_KNOWN'
-            ? '#0c4a6e'
-            : '#052e16';
+              : '#052e16';
     el.style.background = bg;
     el.style.color = '#f8fafc';
     el.replaceChildren();
@@ -119,7 +117,7 @@
   }
 
   function highlightLink(href, result) {
-    if (!result || (result.verdict !== 'MALICIOUS' && result.verdict !== 'WELL_KNOWN')) return;
+    if (!result || result.verdict !== 'MALICIOUS') return;
     document.querySelectorAll(`a[href]`).forEach((a) => {
       if (a.href !== href && !href.startsWith(a.href) && a.href.indexOf(href) === -1) {
         try {
@@ -184,8 +182,6 @@
         worst = 'MALICIOUS';
       } else if (result.verdict === 'ERROR' && worst !== 'MALICIOUS') {
         worst = 'ERROR';
-      } else if (result.verdict === 'WELL_KNOWN' && worst === 'BENIGN') {
-        worst = 'WELL_KNOWN';
       }
       highlightLink(url, result);
     }
@@ -195,9 +191,7 @@
         ? `SentinelIQ: ${malicious} link(s) look malicious to V3. Hover highlighted links for details.`
         : worst === 'ERROR'
           ? 'SentinelIQ: some link scans failed (is the V3 backend running?).'
-          : worst === 'WELL_KNOWN'
-            ? 'SentinelIQ: links scored; at least one is on the disclosed allowlist (model answer still shown on hover).'
-            : 'SentinelIQ: scored links look benign to V3 (URL text only).';
+          : 'SentinelIQ: scored links look benign to V3 (URL text only).';
     paintBanner({ worst, text });
   }
 

@@ -22,7 +22,7 @@ const STEPS = [
 const PILLARS = [
   { icon: ScanSearch, title: 'Four-class URL model', desc: 'An XGBoost + LightGBM stack with a logistic-regression meta-model, trained on a cleaned public dataset with a fixed 70/15/15 split.' },
   { icon: Eye, title: 'Readable reasons', desc: 'Exact Shapley values over the parts of the address show which words pushed the score up or down, against a stated baseline.' },
-  { icon: Scale, title: 'Honest limits', desc: 'Old dataset, text of the address only, a disclosed allowlist, and URLs under 6 parts were outside the explanation study.' },
+  { icon: Scale, title: 'Honest limits', desc: 'Old dataset, text of the address only, and URLs under 6 parts were outside the explanation study.' },
 ];
 
 const Hero: React.FC = () => {

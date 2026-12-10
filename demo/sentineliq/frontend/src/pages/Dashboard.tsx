@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, BadgeCheck, ChevronDown, Cpu, FileText, Globe, History, Lock, Mail,
+  AlertTriangle, ChevronDown, Cpu, FileText, Globe, History, Lock, Mail,
   Search, ShieldAlert, ShieldCheck, Terminal, UserX,
 } from 'lucide-react';
 import CyberRiskOrb from '@/components/CyberRiskOrb';
@@ -19,7 +19,13 @@ const NOT_IN_DEMO = [
 const VERDICT_STYLE: Record<string, { text: string; ring: string; icon: React.ElementType; title: string }> = {
   MALICIOUS: { text: 'text-rose-400', ring: 'border-rose-500/40 bg-rose-500/5', icon: ShieldAlert, title: 'Malicious' },
   BENIGN: { text: 'text-emerald-400', ring: 'border-emerald-500/40 bg-emerald-500/5', icon: ShieldCheck, title: 'Benign' },
-  WELL_KNOWN: { text: 'text-sky-300', ring: 'border-sky-400/40 bg-sky-400/5', icon: BadgeCheck, title: 'Well-known site' },
+};
+
+const CLASS_TITLE: Record<string, string> = {
+  benign: 'Benign',
+  phishing: 'Phishing',
+  malware: 'Malware',
+  defacement: 'Defacement',
 };
 
 const Panel: React.FC<{ title: string; icon?: React.ElementType; children: React.ReactNode; right?: React.ReactNode }> = ({ title, icon: Icon, children, right }) => (
@@ -138,7 +144,11 @@ const Dashboard: React.FC = () => {
   }, []);
 
   const v3 = result?.v3;
-  const style = result ? VERDICT_STYLE[result.verdict] : null;
+  const displayVerdict = result
+    ? (result.model_verdict || (result.verdict === 'WELL_KNOWN' ? result.model_verdict : result.verdict) || 'BENIGN')
+    : null;
+  const style = displayVerdict ? VERDICT_STYLE[displayVerdict] || VERDICT_STYLE.BENIGN : null;
+  const pb = result?.public_briefing;
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-black/20 backdrop-blur-3xl">
@@ -220,9 +230,12 @@ const Dashboard: React.FC = () => {
                         <div className="flex items-center gap-4">
                           <style.icon className={`h-10 w-10 ${style.text}`} />
                           <div>
-                            <div className={`text-3xl font-black uppercase tracking-tight ${style.text}`}>{style.title}</div>
+                            <div className={`text-3xl font-black uppercase tracking-tight ${style.text}`}>
+                              {CLASS_TITLE[v3.predicted_class] || style.title}
+                            </div>
                             <div className="text-sm text-zinc-300">
-                              Model prediction: <span className="font-bold text-white">{v3.predicted_class}</span> ({pct(result.confidence)})
+                              <span className="font-bold text-white">{pct(result.confidence)}</span> confidence
+                              {' · '}risk {result.risk_band} ({result.risk_score}/100)
                             </div>
                           </div>
                         </div>
@@ -231,13 +244,6 @@ const Dashboard: React.FC = () => {
                           <div>{v3.model_calls} model calls · {Math.round(v3.explain_ms)} ms</div>
                         </div>
                       </div>
-                      {v3.allowlist_match && (
-                        <div className="mt-4 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm text-sky-200">
-                          <b>{v3.allowlist_match}</b> is on this app's disclosed allowlist of well-known sites, so the app shows it as a
-                          well-known site. The model alone said: <b>{v3.predicted_class} {pct(result.confidence)}</b>. Well known does not
-                          mean this exact page is harmless.
-                        </div>
-                      )}
                       <div className="mt-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">Cleaned URL (scheme and www. removed)</div>
                       <div className="mt-2 rounded-xl bg-black/50 p-4">
                         <HighlightedUrl cleaned={v3.cleaned} parts={v3.parts} />
@@ -294,13 +300,35 @@ const Dashboard: React.FC = () => {
                     <Panel title="Class probabilities">
                       <ProbabilityBars probabilities={v3.probabilities} predicted={v3.predicted_class} />
                     </Panel>
-                    <Panel title="Analyst briefing" icon={Terminal}>
-                      <p className="text-sm leading-relaxed text-zinc-300">{result.explanation}</p>
-                      <div className="mt-4 rounded-xl border border-cyan-500/10 bg-cyan-500/5 p-3 text-xs text-zinc-300">
-                        <div className="mb-1 font-black uppercase tracking-widest text-cyan-400">Recommended action</div>
-                        {result.action}
-                      </div>
-                      <p className="mt-3 text-[10px] text-zinc-600">Template built only from the numbers above; no language model is used.</p>
+                    <Panel title="What this means" icon={Terminal}>
+                      {pb ? (
+                        <>
+                          <p className="text-sm font-semibold leading-relaxed text-zinc-200">{pb.summary}</p>
+                          {pb.noticed?.length > 0 && (
+                            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-300">
+                              {pb.noticed.map((line) => (
+                                <li key={line}>{line}</li>
+                              ))}
+                            </ul>
+                          )}
+                          <div className="mt-4 rounded-xl border border-cyan-500/10 bg-cyan-500/5 p-3 text-xs text-zinc-300">
+                            <div className="mb-1 font-black uppercase tracking-widest text-cyan-400">Recommended action</div>
+                            {pb.advice}
+                          </div>
+                          <p className="mt-3 text-[10px] text-zinc-600">{pb.disclaimer}</p>
+                          {result.narration_mode === 'llm_polish' && (
+                            <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-violet-300">AI wording</p>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm leading-relaxed text-zinc-300">{result.explanation}</p>
+                          <div className="mt-4 rounded-xl border border-cyan-500/10 bg-cyan-500/5 p-3 text-xs text-zinc-300">
+                            <div className="mb-1 font-black uppercase tracking-widest text-cyan-400">Recommended action</div>
+                            {result.action}
+                          </div>
+                        </>
+                      )}
                     </Panel>
                   </div>
                 </motion.div>
@@ -314,7 +342,7 @@ const Dashboard: React.FC = () => {
                     <button key={h.incident_id} onClick={() => { setResult(h); setUrl(h.v3.input); }}
                       className="flex w-full items-center justify-between gap-4 py-2 text-left text-xs hover:bg-white/5">
                       <span className="truncate font-mono text-zinc-300">{h.v3.cleaned}</span>
-                      <span className={`flex-shrink-0 font-bold ${VERDICT_STYLE[h.verdict].text}`}>
+                      <span className={`flex-shrink-0 font-bold ${(VERDICT_STYLE[h.model_verdict] || VERDICT_STYLE.BENIGN).text}`}>
                         {h.v3.predicted_class} {pct(h.confidence)}
                       </span>
                     </button>

@@ -20,6 +20,19 @@ h1 { margin: 0 0 10px; font-size: 1.55rem; letter-spacing: -0.02em; }
   word-break: break-all; color: #e2e8f0;
 }
 .expl, .action { margin: 0 0 10px; color: #cbd5e1; }
+.noticed { margin: 0 0 10px; padding-left: 18px; color: #e2e8f0; }
+.disclaimer { margin: 0 0 12px; color: #94a3b8; font-size: 0.85rem; }
+.ai-badge {
+  display: inline-block; margin: 0 0 10px; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #ddd6fe; background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(167, 139, 250, 0.4);
+}
+.polish {
+  display: inline-flex; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(167, 139, 250, 0.45); background: rgba(139, 92, 246, 0.18);
+  color: #ede9fe; font-weight: 700;
+}
+.polish:disabled { opacity: 0.5; cursor: not-allowed; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
 .safe, #back, #go {
   display: inline-flex; align-items: center; justify-content: center;

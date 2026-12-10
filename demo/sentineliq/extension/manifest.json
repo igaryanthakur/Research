@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SentinelIQ — V3 URL research demo",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Automatically scores page and link URLs with the frozen V3 research model on a local backend. Reads URL text only — never page HTML or passwords.",
   "icons": {
     "16": "icons/icon16.png",

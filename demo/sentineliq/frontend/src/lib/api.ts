@@ -25,6 +25,13 @@ export interface V3Result {
   explain_ms: number;
 }
 
+export interface PublicBriefing {
+  summary: string;
+  noticed: string[];
+  advice: string;
+  disclaimer: string;
+}
+
 export interface Analysis {
   incident_id: string;
   verdict: 'MALICIOUS' | 'BENIGN' | 'WELL_KNOWN';
@@ -34,6 +41,9 @@ export interface Analysis {
   risk_band: string;
   explanation: string;
   action: string;
+  narration_mode?: string;
+  public_briefing?: PublicBriefing;
+  public_briefing_offline?: PublicBriefing;
   processing_time_ms: number;
   timestamp: string;
   v3: V3Result;
@@ -76,6 +86,8 @@ export async function analyzeUrl(url: string): Promise<Analysis> {
   const body = new FormData();
   body.append('threat_type', 'url');
   body.append('content', url);
+  body.append('explain', 'true');
+  body.append('polish', 'true');
   const res = await fetch('/api/v1/analyze', { method: 'POST', body });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.detail ?? `Request failed (${res.status})`);

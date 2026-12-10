@@ -16,12 +16,25 @@ def test_url_analysis(client):
     assert not any(word in text for word in FORBIDDEN)
 
 
-def test_allowlisted_url_is_labelled_and_keeps_model_answer(client):
+def test_allowlisted_url_keeps_model_prediction_for_users(client):
     body = client.post("/api/v1/analyze", data={"threat_type": "url",
-                                                "content": "https://www.google.com"}).json()
-    assert body["verdict"] == "WELL_KNOWN"
-    assert body["model_verdict"] == "MALICIOUS"
-    assert "The model alone said: phishing" in body["explanation"]
+                                                "content": "https://www.google.com",
+                                                "polish": "false"}).json()
+    # Product verdict follows the model; allowlist is research metadata only.
+    assert body["verdict"] == body["model_verdict"] == "MALICIOUS"
+    assert body["v3"]["allowlist_match"] == "google.com"
+    assert body["v3"]["predicted_class"] == "phishing"
+    pb = (body.get("public_briefing") or {})
+    blob = " ".join([
+        pb.get("summary", ""),
+        pb.get("advice", ""),
+        body.get("explanation", ""),
+        body.get("action", ""),
+    ]).lower()
+    assert "allowlist" not in blob
+    assert "well-known" not in blob
+    assert "phishing" in pb.get("summary", "").lower()
+    assert "classifies this link as phishing" in pb.get("summary", "").lower()
 
 
 @pytest.mark.parametrize("threat_type", ["phishing", "prompt_injection", "anomaly", "email"])

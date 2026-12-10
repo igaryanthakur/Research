@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from engines.v3_url import V3UrlEngine
+from narration_settings import narration_available, narration_model
 from routers import analyze
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(name)s  %(message)s")
@@ -27,10 +28,14 @@ async def lifespan(app: FastAPI):
                 time.monotonic() - start, engine.checksum_ok)
     if not engine.checksum_ok:
         logger.warning("Model files differ from results/v3/freeze.json: this is not the frozen V3.")
+    if narration_available():
+        logger.info("Narration polish enabled (model=%s).", narration_model())
+    else:
+        logger.info("Narration polish off (set NARRATION_API_KEY in backend/.env to enable).")
     yield
 
 
-app = FastAPI(title="SentinelIQ research demo (V3 URL)", version="3.0.0-demo", lifespan=lifespan)
+app = FastAPI(title="SentinelIQ research demo (V3 URL)", version="3.1.0-demo", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(analyze.router, prefix="/api/v1")
 
@@ -43,5 +48,6 @@ def health(request: Request):
         "status": "ok" if engine else "loading",
         "url_mode": "v3_stack" if engine else "not_loaded",
         "model_checksum_ok": bool(engine and engine.checksum_ok),
+        "narration_available": narration_available(),
         "other_engines": "not part of this research demo",
     }

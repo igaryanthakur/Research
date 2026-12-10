@@ -28,7 +28,7 @@ def test_api_explain_false_uses_predict_only(client):
     assert body["v3"]["explained"] is False
     assert body["shap_features"] == []
     assert body["verdict"] == "MALICIOUS"
-    assert "faster scan" in body["explanation"].lower()
+    assert "quick scan" in body["explanation"].lower()
 
 
 def test_api_explain_default_still_full(client):

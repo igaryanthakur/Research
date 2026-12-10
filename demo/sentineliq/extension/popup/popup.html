@@ -27,13 +27,26 @@
 
   <section id="result" hidden>
     <div id="verdict" class="verdict"></div>
+    <div id="aiBadge" class="ai-badge" hidden>AI wording</div>
     <div id="allow" class="allow" hidden></div>
-    <p id="brief" class="brief"></p>
-    <div id="cleaned" class="cleaned"></div>
-    <div id="legend" class="legend"><i class="raise"></i> raises <b class="cls"></b> score <i class="lower"></i> lowers it</div>
-    <p id="baseline" class="baseline"></p>
-    <div id="bars"></div>
-    <div id="note" class="note" hidden></div>
+
+    <div id="public" class="public">
+      <p id="summary" class="summary"></p>
+      <ul id="noticed" class="noticed"></ul>
+      <p id="advice" class="advice"></p>
+      <p id="disclaimer" class="disclaimer"></p>
+      <button id="polish" class="polish" type="button" hidden>Rewrite in plain English</button>
+    </div>
+
+    <details id="tech" class="tech">
+      <summary>Technical detail (SHAP segments)</summary>
+      <div id="cleaned" class="cleaned"></div>
+      <div id="legend" class="legend"><i class="raise"></i> raises <b class="cls"></b> score <i class="lower"></i> lowers it</div>
+      <p id="baseline" class="baseline"></p>
+      <div id="bars"></div>
+      <div id="note" class="note" hidden></div>
+    </details>
+
     <button id="open" class="open" type="button">Open full analysis in dashboard →</button>
   </section>
 

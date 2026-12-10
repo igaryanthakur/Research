@@ -44,6 +44,25 @@ button:disabled { opacity: 0.5; cursor: default; }
 .state.bypass { color: #a1a1aa; }
 .state.pending { color: #c4b5fd; }
 .brief { margin: 0 0 8px; color: #d4d4d8; font-size: 11px; }
+.ai-badge {
+  display: inline-block; margin: 0 0 8px; padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+  color: #c4b5fd; background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(167, 139, 250, 0.35);
+}
+.public { margin-bottom: 10px; }
+.summary { margin: 0 0 8px; color: #e4e4e7; font-size: 12px; font-weight: 600; }
+.noticed { margin: 0 0 8px; padding-left: 18px; color: #d4d4d8; font-size: 11px; }
+.noticed li { margin: 2px 0; }
+.advice { margin: 0 0 6px; color: #fde68a; font-size: 11px; }
+.disclaimer { margin: 0 0 8px; color: #71717a; font-size: 10px; }
+.polish {
+  width: 100%; margin-bottom: 8px; padding: 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(167, 139, 250, 0.35); background: rgba(139, 92, 246, 0.12);
+  color: #ddd6fe; font-weight: 700;
+}
+.polish:disabled { opacity: 0.5; cursor: default; }
+.tech { margin: 8px 0; color: #a1a1aa; font-size: 11px; }
+.tech summary { cursor: pointer; font-weight: 700; color: #e4e4e7; margin-bottom: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 .settings { margin-top: 12px; color: #a1a1aa; font-size: 11px; }
 .settings summary { cursor: pointer; font-weight: 700; color: #e4e4e7; }

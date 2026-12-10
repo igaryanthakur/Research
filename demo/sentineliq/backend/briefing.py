@@ -1,13 +1,32 @@
-"""Product verdict, risk score and the plain-English briefing for one V3 result.
+"""Product verdict, risk score and plain-English briefings for one V3 result.
 
-Every sentence is built from numbers in the result (class probabilities and segment effects).
-Nothing here adds a reason the model did not produce.
+End-user copy is prediction-first (class + confidence + SHAP parts). Allowlist is research
+metadata only and is never written into public_briefing / explanation / action.
 """
 from __future__ import annotations
 
 MALICIOUS_CLASSES = {"phishing", "malware", "defacement"}
 VISIBLE_EFFECT = 0.005  # effects under 0.5 points are not named in the briefing
 NAMED_PARTS = 3
+
+CLASS_ADVICE = {
+    "phishing": (
+        "Treat this link with caution. Do not enter passwords or personal details here. "
+        "Open the real site from a bookmark or by typing the official address yourself."
+    ),
+    "malware": (
+        "Treat this link with caution. Do not download or run files from it. "
+        "Confirm the destination with another trusted source first."
+    ),
+    "defacement": (
+        "Treat this link with caution. Confirm you are on the site you intended before trusting "
+        "anything on the page."
+    ),
+    "benign": (
+        "Based on the link text alone, this looks low-risk. Stay alert for unusual login prompts "
+        "or downloads — the page itself is not inspected."
+    ),
+}
 
 
 def pct(p: float) -> str:
@@ -30,52 +49,80 @@ def risk(probabilities: dict) -> tuple[int, str]:
     return score, band
 
 
-def _named(parts, sign: int) -> str:
-    chosen = [p for p in parts if sign * p["effect"] >= VISIBLE_EFFECT]
-    chosen = sorted(chosen, key=lambda p: -abs(p["effect"]))[:NAMED_PARTS]
-    return ", ".join(f"'{p['text']}' ({points(p['effect'])})" for p in chosen)
+def top_parts(parts, k: int = NAMED_PARTS) -> list[dict]:
+    ordered = sorted(parts or [], key=lambda p: -abs(p.get("effect", 0)))
+    out = []
+    for p in ordered[:k]:
+        effect = float(p.get("effect", 0))
+        if abs(effect) < VISIBLE_EFFECT and out:
+            continue
+        out.append({"text": str(p.get("text", "")), "effect": effect})
+    return out
 
 
-def briefing(r: dict) -> dict:
+def public_briefing(r: dict, risk_score: int, risk_band: str, verdict: str) -> dict:
+    """End-user copy grounded in the V3 prediction (+ SHAP parts). No allowlist messaging."""
+    del verdict  # kept for call-site compatibility; prediction drives the copy
     cls = r["predicted_class"]
     p = r["probabilities"][cls]
     explained = r.get("explained", True)
-    lines = []
-    if r["allowlist_match"]:
-        lines.append(f"{r['allowlist_match']} is on this demo's disclosed allowlist of well-known "
-                     f"sites, so the app labels it a well-known site. The model alone said: "
-                     f"{cls} {pct(p)}. Being well known does not mean this exact page is harmless.")
-    lines.append(f"The model predicts {cls} ({pct(p)}).")
 
+    summary = (
+        f"Our model classifies this link as {cls} with {pct(p)} confidence "
+        f"(risk {risk_band}, {risk_score}/100)."
+    )
+
+    noticed: list[str] = []
     if not explained:
-        lines.append("Segment explanation was skipped for a faster scan.")
-    elif r["n_units"] == 0:
-        lines.append("This address has no letter or digit parts, so there is nothing to explain.")
+        noticed.append(
+            "This was a quick scan of the link text. Open Analyse in the popup for a fuller breakdown."
+        )
+    elif not r.get("parts"):
+        noticed.append("There were no clear letter/digit pieces in the link to highlight.")
     else:
-        lines.append(f"With every part of the address deleted ('{r['empty_string']}') the model "
-                     f"scores {cls} at {pct(r['v_empty'])}; the parts together move it to "
-                     f"{pct(r['v_full'])}.")
-        up, down = _named(r["parts"], +1), _named(r["parts"], -1)
-        if up:
-            lines.append(f"Parts that raise the {cls} score most: {up}.")
-        if down:
-            lines.append(f"Parts that lower it most: {down}.")
-        if not up and not down:
-            lines.append("No single part moves the score by half a point or more.")
-        if not r["in_study_range"]:
-            lines.append(f"This address has {r['n_segments']} parts; addresses with fewer than 6 "
-                         "were outside the explanation study, so read this explanation with care.")
+        for part in top_parts(r["parts"]):
+            if part["effect"] >= 0:
+                noticed.append(
+                    f"The piece '{part['text']}' most supported the {cls} prediction "
+                    f"({points(part['effect'])})."
+                )
+            else:
+                noticed.append(
+                    f"The piece '{part['text']}' pulled against the {cls} prediction "
+                    f"({points(part['effect'])})."
+                )
+        if not noticed:
+            noticed.append(
+                f"No single piece of the link strongly moved the {cls} score on its own."
+            )
 
-    if r["allowlist_match"]:
-        action = ("Well-known site by the app's allowlist. The model's own answer is shown below "
-                  "for transparency.")
-    elif model_verdict(cls) == "MALICIOUS":
-        action = (f"Treat this address with caution: the model reads it as {cls}. Check it with "
-                  "another source before opening it.")
-    else:
-        action = ("The model found no strong sign of a malicious address in its text. This does "
-                  "not mean the page is harmless.")
-    return {"explanation": " ".join(lines), "action": action, "narration_mode": "offline_template"}
+    advice = CLASS_ADVICE.get(cls, CLASS_ADVICE["benign"])
+    disclaimer = (
+        "This check scores the text of the link only. It does not open the page or inspect downloads."
+    )
+
+    return {
+        "summary": summary,
+        "noticed": noticed,
+        "advice": advice,
+        "disclaimer": disclaimer,
+    }
+
+
+def flatten_public_briefing(pb: dict) -> str:
+    parts = [pb.get("summary", ""), *(pb.get("noticed") or []), pb.get("advice", "")]
+    return " ".join(p for p in parts if p)
+
+
+def briefing(r: dict) -> dict:
+    """Product explanation/action — same prediction-first copy as public_briefing."""
+    score, band = risk(r["probabilities"])
+    pb = public_briefing(r, score, band, model_verdict(r["predicted_class"]))
+    return {
+        "explanation": flatten_public_briefing(pb),
+        "action": pb["advice"],
+        "narration_mode": "offline_template",
+    }
 
 
 def shap_features(parts) -> list[dict]:

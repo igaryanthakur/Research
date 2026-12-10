@@ -20,7 +20,12 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
 - The cleaned URL (`normalize_url`, scheme and one `www.` removed) with each part coloured by
   whether it raises or lowers the predicted class's score; the top 3 parts are underlined.
 - The baseline: the score with every part deleted. Effects add up exactly to full score minus baseline.
-- A briefing built only from those numbers (template; no language model).
+- A **public briefing** (`summary` / `noticed` / `advice`) built from the V3 prediction, confidence,
+  risk, and top SHAP URL segments — prediction-first for end users (no allowlist messaging in the
+  extension UI). Allowlist data remains available on `v3.allowlist_match` for research/dashboard use.
+- Optional **AI wording polish** (does not change the V3 score): when `NARRATION_API_KEY` is set in
+  `backend/.env`, full scans can rewrite that briefing via OpenAI-compatible Chat Completions
+  (`NARRATION_MODEL=openai/gpt-oss-120b` by default). Hover stays short (class + risk only).
 - Risk score = 100 × (1 − P(benign)), banded LOW < 35 ≤ MEDIUM < 60 ≤ HIGH < 80 ≤ CRITICAL.
 - A **disclosed allowlist** (`sentineliq/backend/data/allowlist.txt`, 20 domains): a URL whose real
   hostname is a listed domain or its subdomain is labelled "well-known site". The model's own answer
@@ -31,9 +36,26 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
 - The V3 artifacts in `malicious_url_xai/artifacts/v3/` (not in git; copy the folder from a machine
   that has it, see "How to run" in the main README). The backend checks four model files against
   `results/v3/freeze.json` at start.
-- The research venv `malicious_url_xai/.venv` plus four web packages:
+- The research venv `malicious_url_xai/.venv` plus backend web packages:
   `malicious_url_xai\.venv\Scripts\python.exe -m pip install -r demo\sentineliq\backend\requirements.txt`
 - Node.js 20+ for the dashboard (and for the optional extension unit tests).
+
+### Optional AI wording (`.env`)
+
+```powershell
+cd demo\sentineliq\backend
+copy .env.example .env
+# Edit .env and set NARRATION_API_KEY=...
+```
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `NARRATION_API_KEY` | empty | Leave empty for offline-only briefings |
+| `NARRATION_API_BASE` | `https://openrouter.ai/api/v1` | OpenAI-compatible base URL |
+| `NARRATION_MODEL` | `openai/gpt-oss-120b` | Chat model id |
+
+The key stays on the backend only. `/api/v1/health` reports `narration_available` without echoing the key.
+Restart uvicorn after changing `.env`.
 
 ## Run (three steps, from the repository root, PowerShell)
 
@@ -60,9 +82,10 @@ Nothing here retrains V3 or writes under `malicious_url_xai/results/`.
 
 | Trigger | What is sent | API |
 |--------|----------------|-----|
-| Page load / SPA URL change | Current page URL | `POST /api/v1/analyze` with `explain=true` |
-| Link hover / mail links | Link URL | same endpoint with `explain=false` (predict only, faster) |
-| Popup Analyse | URL in the box | `explain=true` |
+| Page load / SPA URL change | Current page URL | `explain=true`, `polish=true` |
+| Link hover / mail links | Link URL | `explain=false` (predict only; no LLM) |
+| Popup Analyse | URL in the box | `explain=true`, `polish=true` |
+| Rewrite in plain English | Briefing facts only | `POST /api/v1/narrate` |
 
 - **Badge** on the toolbar icon shows OK / ! / ERR / — (bypassed).
 - **Hover** shows a floating tooltip next to the link (all verdicts, including benign), after a short
@@ -81,7 +104,9 @@ are accepted.
 
 ### Privacy (what leaves the browser)
 
-- **Sent:** URL strings only, to the configured local backend (`127.0.0.1` / `localhost` by default).
+- **Sent to local backend:** URL strings only (`127.0.0.1` / `localhost` by default).
+- **Sent to narration provider (only if key set and polish runs):** structured briefing facts (class,
+  confidence, risk, top URL parts, offline briefing text) — not page HTML or passwords.
 - **Never sent:** page HTML, passwords, cookies, tokens, full email bodies, or credentials.
 - **Local cache:** successful URL verdicts in the service worker (TTL 30 minutes, max 500 entries);
   recent history (50 items) and the proceed-anyway allow list in `chrome.storage.local`.
@@ -97,7 +122,11 @@ Content-Type: multipart/form-data
 threat_type=url
 content=https://example.com/path
 explain=true|false   # default true; false = predict only (no segment SHAP)
+polish=true|false    # default true; ignored unless explain=true and NARRATION_API_KEY is set
 ```
+
+Response always includes `public_briefing`. When polish succeeds: `narration_mode=llm_polish` and
+`public_briefing_offline` keeps the template. On-demand: `POST /api/v1/narrate` with JSON facts.
 
 Other `threat_type` values still return `501`.
 
@@ -128,15 +157,14 @@ research result. Three everyday URLs the model gets wrong are included on purpos
 Research demo, not a security product. Old public dataset. It reads only the text of the URL and
 never opens it. The allowlist is disclosed. URLs with fewer than 6 parts were outside the
 explanation study (the page says so when it happens). The hackathon engines are switched off.
-Richer non-technical explanations are planned later; the popup currently uses the existing template briefing.
-
 ## Layout
 
 ```text
 demo/sentineliq/
-  backend/   main.py (V3 only), routers/analyze.py (explain flag), engines/v3_url.py,
-             briefing.py, data/, tests/, make_examples.py,
-             hackathon files not loaded: config.py, engines/{phishing,...}.py, scoring/, xai/, db/
+  backend/   main.py (V3 only), routers/analyze.py (explain/polish + /narrate),
+             engines/v3_url.py, briefing.py (public_briefing), narration_settings.py,
+             xai/public_narrator.py, .env.example, data/, tests/, make_examples.py,
+             hackathon files not loaded: config.py, engines/{phishing,...}.py, scoring/, db/
   frontend/  React + Vite + Tailwind; landing page and URL-only dashboard
   extension/ MV3 service worker, content scripts, blocked interstitial, popup
              shared/utils.js (+ Node tests)

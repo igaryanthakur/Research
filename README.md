@@ -89,7 +89,7 @@ Done:
   - agreement differs by predicted class (delete masking): benign 0.884, defacement 0.920, malware 0.744, phishing 0.640;
   - the masking rule matters more than the explainer: the same explainer under delete vs placeholder masking gives a mean top-3 Jaccard of only **0.492** (SHAP) and 0.510 (LIME);
   - exact SHAP needs 2^n model calls (median 256) and LIME always 1,000; median time 144 ms vs 439 ms.
-- **Demo app** in `demo/sentineliq/` (see `demo/README.md`): the SentinelIQ hackathon shell (FastAPI backend, React dashboard, MV3 extension with auto page/link/mail-URL scans) with the frozen V3 stack as the only live engine. It shows the prediction, the four probabilities, and exact SHAP effects of each URL part (delete rule), with a disclosed allowlist. 60 demo tests pass.
+- **Demo app** in `demo/sentineliq/` (see `demo/README.md`): the SentinelIQ hackathon shell (FastAPI backend, React dashboard, MV3 extension with auto page/link/mail-URL scans) with the frozen V3 stack as the only live engine. It shows the prediction, the four probabilities, and exact SHAP effects of each URL part (delete rule), with a disclosed allowlist. 72 demo tests pass.
 
 Not done yet:
 
@@ -158,7 +158,7 @@ Expected status (all last confirmed 3 Dec 2026):
 ```text
 70 passed                                                            # research tests
 Verified: final model reloads and matches saved test probabilities.
-60 passed                                                            # demo tests, about 2 minutes
+72 passed                                                            # demo tests, about 2 minutes
 ```
 
 

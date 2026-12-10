@@ -26,6 +26,7 @@ const SETTINGS_KEY = 'siq_backend_url';
 const WHITELIST_KEY = 'siq_whitelist';
 const HISTORY_KEY = 'siq_history';
 const LAST_BY_TAB = 'siq_last_by_tab';
+const LAST_BLOCK = 'siq_last_block';
 
 let memoryCache = {};
 let whitelist = {};
@@ -60,8 +61,6 @@ function badgeFor(result) {
   switch (result.verdict) {
     case 'MALICIOUS':
       return { text: '!', color: '#e11d48' };
-    case 'WELL_KNOWN':
-      return { text: 'OK', color: '#0ea5e9' };
     case 'BENIGN':
       return { text: 'OK', color: '#10b981' };
     case 'BYPASSED':
@@ -129,7 +128,7 @@ async function pushHistory(url, result) {
   await chrome.storage.local.set({ [HISTORY_KEY]: list.slice(0, 50) });
 }
 
-async function analyzeUrl(url, { explain = false, tabId = null } = {}) {
+async function analyzeUrl(url, { explain = false, polish = false, tabId = null } = {}) {
   if (isWhitelisted(url, whitelist)) {
     const r = {
       ...syntheticBypass(url),
@@ -137,6 +136,13 @@ async function analyzeUrl(url, { explain = false, tabId = null } = {}) {
       explanation: 'Temporarily allowed for one hour after you chose Proceed anyway.',
       action: 'Session allow is scoped to this URL and expires automatically.',
       detection_mode: 'session_whitelist',
+      narration_mode: 'offline_template',
+      public_briefing: {
+        summary: 'You allowed this URL for one hour.',
+        noticed: ['Session allow does not change the model score.'],
+        advice: 'Session allow is scoped to this URL and expires automatically.',
+        disclaimer: 'Research demo: URL text only.',
+      },
       v3: {
         input: url,
         cleaned: normalizeUrl(url),
@@ -153,18 +159,22 @@ async function analyzeUrl(url, { explain = false, tabId = null } = {}) {
     return syntheticBypass(url);
   }
 
+  const wantPolish = Boolean(explain && polish);
   const cached = getCached(url);
   if (cached && (!explain || cached.v3?.explained)) {
-    return cached;
+    if (!wantPolish) return cached;
+    if (cached.narration_mode === 'llm_polish') return cached;
+    // Need polish but cache is offline-only — fall through to analyze with polish=true
   }
 
   const body = new FormData();
   body.append('threat_type', 'url');
   body.append('content', url);
   body.append('explain', explain ? 'true' : 'false');
+  body.append('polish', wantPolish ? 'true' : 'false');
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), explain ? 60000 : 30000);
+  const timer = setTimeout(() => ctrl.abort(), wantPolish ? 75000 : explain ? 60000 : 30000);
   try {
     const res = await fetch(`${backendBase}/api/v1/analyze`, {
       method: 'POST',
@@ -190,27 +200,77 @@ async function analyzeUrl(url, { explain = false, tabId = null } = {}) {
   }
 }
 
-function blockedPageUrl(dest, result) {
-  const q = new URLSearchParams({
-    url: dest,
-    verdict: result.verdict || 'MALICIOUS',
-    risk: String(result.risk_score ?? ''),
-    class: result.v3?.predicted_class || '',
-    explanation: (result.explanation || '').slice(0, 800),
-    action: (result.action || '').slice(0, 400),
-  });
+async function storeBlockResult(dest, result) {
+  await chrome.storage.session
+    .set({ [LAST_BLOCK]: { url: dest, result, ts: Date.now() } })
+    .catch(() => {});
+}
+
+function blockedPageUrl(dest) {
+  const q = new URLSearchParams({ url: dest });
   return chrome.runtime.getURL(`blocked.html?${q.toString()}`);
 }
 
 async function maybeBlockTab(tabId, url, result) {
   if (!shouldBlock(result) || isWhitelisted(url, whitelist)) return false;
   intercepted.add(tabId);
+  await storeBlockResult(url, result);
   try {
-    await chrome.tabs.update(tabId, { url: blockedPageUrl(url, result) });
+    await chrome.tabs.update(tabId, { url: blockedPageUrl(url) });
   } catch {
     return false;
   }
   return true;
+}
+
+async function narrateResult(result) {
+  const pb = result?.public_briefing_offline || result?.public_briefing;
+  if (!pb?.summary) return { ok: false, error: 'No public briefing to polish.' };
+  const v3 = result.v3 || {};
+  const parts = Array.isArray(v3.parts)
+    ? [...v3.parts]
+        .sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect))
+        .slice(0, 3)
+        .map((p) => ({ text: p.text, effect: p.effect }))
+    : [];
+  const payload = {
+    verdict: result.verdict || '',
+    predicted_class: v3.predicted_class || '',
+    confidence: result.confidence || 0,
+    risk_score: result.risk_score || 0,
+    risk_band: result.risk_band || '',
+    allowlist_match: v3.allowlist_match || null,
+    top_parts: parts,
+    public_briefing: pb,
+  };
+  try {
+    const res = await fetch(`${backendBase}/api/v1/narrate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}` };
+    }
+    const next = {
+      ...result,
+      public_briefing_offline: data.public_briefing_offline || pb,
+      public_briefing: data.public_briefing,
+      narration_mode: data.narration_mode || 'llm_polish',
+      explanation: [data.public_briefing?.summary, ...(data.public_briefing?.noticed || []), data.public_briefing?.advice]
+        .filter(Boolean)
+        .join(' '),
+      action: data.public_briefing?.advice || result.action,
+    };
+    if (result.v3?.input || result.v3?.cleaned) {
+      putCache(result.v3.input || result.v3.cleaned, next);
+    }
+    return { ok: true, result: next };
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
 }
 
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
@@ -222,7 +282,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   if (tab.url.startsWith(chrome.runtime.getURL(''))) return;
 
   await setBadge(tabId, { verdict: 'PENDING' });
-  const result = await analyzeUrl(tab.url, { explain: true, tabId });
+  const result = await analyzeUrl(tab.url, { explain: true, polish: true, tabId });
   await rememberTabResult(tabId, tab.url, result);
   if (result.verdict === 'MALICIOUS') {
     await maybeBlockTab(tabId, tab.url, result);
@@ -240,8 +300,9 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   const cached = getCached(url);
   if (cached && shouldBlock(cached)) {
     intercepted.add(tabId);
+    await storeBlockResult(url, cached);
     try {
-      await chrome.tabs.update(tabId, { url: blockedPageUrl(url, cached) });
+      await chrome.tabs.update(tabId, { url: blockedPageUrl(url) });
     } catch {
       /* ignore */
     }
@@ -261,16 +322,39 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'SCAN_URL': {
         const url = String(msg.url || '');
         const explain = Boolean(msg.explain);
-        const result = await analyzeUrl(url, { explain, tabId });
+        const polish = msg.polish == null ? explain : Boolean(msg.polish);
+        const result = await analyzeUrl(url, { explain, polish, tabId });
         if (msg.remember && tabId != null) await rememberTabResult(tabId, url, result);
         return { result };
       }
       case 'SCAN_PAGE': {
         const url = String(msg.url || sender.tab?.url || '');
-        const result = await analyzeUrl(url, { explain: true, tabId });
+        const result = await analyzeUrl(url, { explain: true, polish: true, tabId });
         await rememberTabResult(tabId, url, result);
         if (result.verdict === 'MALICIOUS') await maybeBlockTab(tabId, url, result);
         return { result };
+      }
+      case 'GET_BLOCK_RESULT': {
+        const data = await chrome.storage.session.get(LAST_BLOCK).catch(() => ({}));
+        return data[LAST_BLOCK] || null;
+      }
+      case 'STORE_BLOCK': {
+        const url = String(msg.url || '');
+        if (!url || !msg.result) return { ok: false };
+        await storeBlockResult(url, msg.result);
+        return { ok: true };
+      }
+      case 'NARRATE': {
+        const result = msg.result;
+        if (!result) return { ok: false, error: 'missing result' };
+        const out = await narrateResult(result);
+        if (out.ok && msg.remember && tabId != null) {
+          await rememberTabResult(tabId, result.v3?.input || msg.url || '', out.result);
+        }
+        if (out.ok && msg.updateBlock) {
+          await storeBlockResult(result.v3?.input || msg.url || '', out.result);
+        }
+        return out;
       }
       case 'GET_TAB_RESULT': {
         const data = await chrome.storage.session.get(LAST_BY_TAB).catch(() => ({}));

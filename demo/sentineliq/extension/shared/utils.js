@@ -150,6 +150,13 @@ export function syntheticBypass(url) {
     risk_band: 'N/A',
     explanation: 'This address was not sent to the model (browser-internal, local, or first-party).',
     action: 'Not scanned. This is not a benign verdict.',
+    narration_mode: 'offline_template',
+    public_briefing: {
+      summary: 'This address was not sent to the model.',
+      noticed: ['Browser-internal, local, or first-party URLs are skipped.'],
+      advice: 'Not scanned. This is not a benign verdict.',
+      disclaimer: 'Research demo: scores URL text only when a scan runs.',
+    },
     shap_features: [],
     detection_mode: 'bypass',
     processing_time_ms: 0,
@@ -166,14 +173,22 @@ export function syntheticBypass(url) {
 }
 
 export function syntheticError(message) {
+  const explanation = message || 'Scan failed.';
   return {
     verdict: 'ERROR',
     model_verdict: 'ERROR',
     confidence: 0,
     risk_score: 0,
     risk_band: 'N/A',
-    explanation: message || 'Scan failed.',
+    explanation,
     action: 'Retry when the backend is available. A failed scan is never treated as benign.',
+    narration_mode: 'offline_template',
+    public_briefing: {
+      summary: explanation,
+      noticed: ['The scan did not complete.'],
+      advice: 'Retry when the backend is available. A failed scan is never treated as benign.',
+      disclaimer: 'Research demo: scores URL text only.',
+    },
     shap_features: [],
     detection_mode: 'error',
     processing_time_ms: 0,
