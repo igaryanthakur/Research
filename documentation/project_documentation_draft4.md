@@ -3,6 +3,7 @@
 > **Project:** Detection of Malicious URLs Using Machine Learning and Explainable AI
 > **Written:** 14 Nov 2026. **Updated:** 16 Nov 2026 with the result of the V3 main experiment (section 3.6); 1 Dec 2026 with the Stage 6 demo (section 4.5). Stages 1–6 are done; the report and slides are next.
 > **What this draft is:** the single place that states the idea, the proposal, where the project stands, what happens next, and a plain-English guide to every technical term.
+> **Superseded for the demo and the report (11 Dec 2026):** the demo is now URLens in `demo/urlens/` (no blocking, no allowlist, AI wording on every full scan; see section 4.5 and `demo/README.md`), and the report `Research_Project_Documentation_Malicious_URL_XAI.docx` supersedes this draft where they differ. Post-hoc pairwise class tests (`results/v3/xai/main/pairwise_class_tests.json`) narrow the RQ2 wording: under delete masking malware and phishing do not differ (Holm p = 0.255).
 > **What this draft is not:** a results log. Drafts 1–3 and the day logs remain the detailed record of V1, V2 and V3. Nothing in them is withdrawn.
 > **What this draft changes:** it replaces the "next work" lists in the earlier drafts, and it changes the reporting decision in Draft 3 §12.3. The plan is now to explain the V3 model itself. "V3 as classifier, V2 as explained model" becomes the fallback only.
 
@@ -235,15 +236,7 @@ Two weaknesses of this study explain why it is preliminary:
 | Venue indexing of surveyed papers | Still unverified. |
 | V3 has no checksum freeze | Done: `results/v3/freeze.json` (46 files). |
 
-**Everyday URLs.** Eight URLs were tried with `check.py` on 14 Nov. Five were sensible (GitHub login, Wikipedia and YouTube as benign; an Amazon cart URL as benign but only narrowly, 51% against 47% phishing; an IP-and-port URL as malware). Three were not:
-
-| URL | V3 prediction |
-|---|---|
-| `https://www.google.com` | phishing, 88.0% |
-| `https://mail.google.com/mail/u/0/` | phishing, 92.9% |
-| `http://paypal.com.secure-login.verify-account.xyz/update` | benign, 91.3% |
-
-Eight URLs is an anecdote, not a measurement. The likely cause is the dataset: its short, bare-domain URLs are mostly phishing, and its benign URLs are mostly long paths.
+**Everyday URLs.** Eight URLs were tried with `check.py` on 14 Nov. Most were sensible, but a clear pattern appeared: because the dataset's short, bare-domain URLs are mostly phishing (and its benign URLs are mostly long paths), many benign short URLs are predicted as phishing. Eight URLs is an anecdote, not a measurement.
 
 ## 3.5 Decisions taken on 14 Nov
 
@@ -253,9 +246,9 @@ Eight URLs is an anecdote, not a measurement. The likely cause is the dataset: i
 | Model explained in the paper | V3 only. V1 and V2 appear as the route to it. |
 | V2 SHAP/LIME study | Kept as a preliminary finding, not deleted. |
 | How V3 is explained | URL-segment masking with all 348 features recomputed. Never by perturbing the 348 columns independently, and never by explaining one base model in place of the stack. |
-| Sem 3 package | A Streamlit web app, not a browser extension. *Superseded on 1 Dec 2026: the demo reuses the SentinelIQ shell (FastAPI, React dashboard, popup extension) with V3 as the only live engine; see section 4.5.* |
+| Sem 3 package | A Streamlit web app, not a browser extension. *Superseded on 1 Dec 2026: the demo is URLens (FastAPI backend, React dashboard, browser extension) with V3 as the only engine; see section 4.5.* |
 | Explanation wording in the app | Based on URL parts the model sees. "No HTTPS" cannot be a reason, because the scheme is removed before the model sees the URL. |
-| Well-known sites in the app | A small, disclosed allowlist in the app layer; demo mainly on held-out test URLs. |
+| Well-known sites in the app | *Superseded 11 Dec 2026:* no allowlist; every verdict is the model's own. Short benign URLs predicted as phishing are shown as known failure cases; demo mainly on held-out test URLs. |
 | Order of work | Experiment first, app second, report and slides last. |
 
 ## 3.6 Finding 3 — the main experiment on V3 (run 15 Nov 2026)
@@ -308,7 +301,7 @@ SHAP needs fewer calls on 60% of URLs. Paired Wilcoxon on wall time: p = 7.0e-29
 
 Paired test of the first row against the third: the explainer pair agrees more on 125 URLs, less on 15, equally on 60 (Wilcoxon p = 5.2e-18).
 
-**The phishing baseline.** For 34 of 50 phishing URLs the model is more confident of "phishing" when every segment is deleted than for the full URL (mean 0.915 against 0.860). For the other three classes this never happens. A string of bare punctuation looks like phishing to this model, so for phishing the segments mostly pull the score down from a high starting point. This is a likely reason masking matters so much, and it looks like the same dataset habit as the Google case in section 3.4; neither link has been tested.
+**The phishing baseline.** For 34 of 50 phishing URLs the model is more confident of "phishing" when every segment is deleted than for the full URL (mean 0.915 against 0.860). For the other three classes this never happens. A string of bare punctuation looks like phishing to this model, so for phishing the segments mostly pull the score down from a high starting point. This is a likely reason masking matters so much, and it looks like the same short-URL dataset habit as in section 3.4; neither link has been tested.
 
 **How the paper is written from this.**
 
@@ -330,7 +323,7 @@ Paired test of the first row against the third: the explainer pair agrees more o
 | 3 | Write the V3 experiment protocol | `documentation/v3_protocol.md`, fixing every choice listed in 4.2 | Aryan approves it before any explainer code runs |
 | 4 | Build the segment explainer and run a 20-URL pilot (5 per predicted class) | One explanation function; pilot runtime, segment counts, LIME fit, sample perturbed URLs | The protocol's gates are applied and the full-run sample size is set |
 | 5 | Full experiment and analysis | Per-URL agreement, per-class results, chance level, timing, figures | Results saved to `results/v3/xai/` |
-| 6 | Demo app | SentinelIQ shell in `demo/sentineliq/` (FastAPI + React dashboard + popup extension): URL in; class, probabilities and highlighted segments out | Runs locally on demo URLs; 56 demo tests pass |
+| 6 | Demo app | URLens in `demo/urlens/` (FastAPI + React dashboard + browser extension): URL in; class, probabilities, highlighted segments and an AI-worded explanation out | Runs locally; 60 backend and 7 extension tests pass (11 Dec 2026) |
 | 7 | Report and slides | LaTeX report, presentation | Submitted |
 
 **Status on 16 Nov 2026: stages 1–5 are done.** The null baseline is in section 3.3, the freeze is `results/v3/freeze.json`, the protocol is `documentation/v3_protocol.md`, the pilot passed every gate (`results/v3/xai/pilot/`), and the main result is in section 3.6. No fallback was needed.
@@ -345,7 +338,7 @@ These were proposals when this section was written. They are now fixed in `docum
 
 | Choice | Proposed default | Why |
 |---|---|---|
-| Segment | Each unbroken run of letters and digits in the cleaned URL (`paypal.com/account/verify?id=123` gives `paypal`, `com`, `account`, `verify`, `id`, `123`) | Simple, deterministic; segment-count statistics are already known for this rule |
+| Segment | Each unbroken run of letters and digits in the cleaned URL (`example.com/account/login?id=123` gives `example`, `com`, `account`, `login`, `id`, `123`) | Simple, deterministic; segment-count statistics are already known for this rule |
 | Masking | Remove the segment's characters and leave the punctuation in place; one shared function used by both explainers | Identical perturbations for both methods |
 | Output explained | The stack's probability for its own predicted class | Both methods in probability space, which removes the log-odds vs probability mismatch of the V2 study |
 | Unit cap | At most 10 units per URL; a URL with more than 10 segments has neighbouring segments merged into 10 groups | Keeps the number of possible masks at 1,024 or fewer, so SHAP can be exact |
@@ -379,15 +372,15 @@ If the signal gate fails, or scaling down is not enough, the paper reverts to th
 
 ## 4.5 Demo app (Stage 6, built 1 Dec 2026)
 
-**Packaging.** The demo reuses the shell of SentinelIQ, our team's hackathon project ([igaryanthakur/sentineliq](https://github.com/igaryanthakur/sentineliq), commit `13cc582`): a FastAPI backend, a React dashboard and a Chrome extension, trimmed into `demo/sentineliq/`. The planned one-page Streamlit app (`.cursor/plans/v3_web_app_7c2e91b4.plan.md`) was not built; its rules below carry over unchanged. Run instructions and tests are in `demo/README.md`.
+**Packaging.** The demo is URLens: a FastAPI backend, a React dashboard and a Chrome/Edge extension in `demo/urlens/` (renamed and cleaned up on 11 Dec 2026; code not used by the V3 demo was deleted). The planned one-page Streamlit app (`.cursor/plans/v3_web_app_7c2e91b4.plan.md`) was not built; its rules below carry over unchanged. Run instructions and tests are in `demo/README.md`.
 
-- **Only URL analysis is live, and only V3 powers it.** The hackathon's BERT model, WHOIS, page fetch, Safe Browsing, LLM narration and Firebase are not used. Its phishing-text, prompt-injection, anomaly and email engines stay in the folder but are never imported; the API answers "Not part of this research demo" for them, and the dashboard shows them locked. This must be said aloud once in the presentation.
+- **Only URL analysis exists, and only V3 powers it.** There is no WHOIS, page fetch or other engine.
 - The backend loads the frozen V3 stack once at start (a few seconds) and checks four model files against `results/v3/freeze.json`. The bridge `backend/engines/v3_url.py` calls the research code (`StackModel`, `units`, `coalition_values`, `exact_shapley`, `normalize_url`) unchanged.
-- The extension is a popup that reads only the current tab's address and sends it to the local backend; it does not read pages, block sites or need a login. If it fails on the day, the dashboard's URL box gives the same result.
-- Risk score on screen = 100 × (1 − P(benign)), so it comes from the model alone. The briefing is a template built only from the probabilities and segment effects; no language model is used.
-- Tests (56, `demo/sentineliq/backend/tests/`): probabilities equal `check.py` within 1e-6; effects add up to full score minus baseline within 1e-6; one main-run URL reproduces its saved delete-rule Shapley values within 1e-9; the held-out examples reproduce their saved test predictions; the allowlist cases; the stub for other threat types; `check_frozen("v3")` stays clean.
-- Example URLs: 10 held-out test URLs drawn by `make_examples.py` (seed 42, pilot and main XAI URLs excluded) and picked by hand for being inoffensive on a projector, including one wrong prediction each way; plus the three everyday URLs in section 3.4. The pick is a presentation choice, not a result.
-- Measured on 1 Dec 2026 through the demo, matching section 3.4: `google.com` phishing 88.0% (with every part deleted the score is 95.3%; `com` −4.6 and `google` −2.6 points); Gmail inbox phishing 92.9% (baseline 92.1%; `com` −13.2, `mail` +6.3 and +4.4); fake PayPal benign 91.3% (baseline 36.0%; `xyz` +55.8, `com` +22.6, `login` +17.7, `verify` −22.2). These are anecdotes, not a measurement.
+- The extension scans the current tab's address automatically, can scan page links and the links in an open Gmail/Outlook message, and sends only URL strings to the local backend; it never blocks navigation and needs no login. If it fails on the day, the dashboard's URL box gives the same result.
+- Risk score on screen = 100 × (1 − P(benign)), so it comes from the model alone. The briefing is first a template built only from the probabilities and segment effects; on every full scan a language model (OpenRouter, `openai/gpt-oss-120b`) rewords it from the briefing facts only (never the full URL). The wording cannot change the verdict; if the provider fails, the template is shown and labelled "AI wording unavailable".
+- Tests (60, `demo/urlens/backend/tests/`): probabilities equal `check.py` within 1e-6; effects add up to full score minus baseline within 1e-6; one main-run URL reproduces its saved delete-rule Shapley values within 1e-9; the held-out examples reproduce their saved test predictions; AI wording, its fallback and the quick-scan path; `check_frozen("v3")` stays clean. Extension: 7 tests.
+- Example URLs: 10 held-out test URLs drawn by `make_examples.py` (seed 42, pilot and main XAI URLs excluded) and picked by hand for being inoffensive on a projector, including one wrong prediction each way; plus a few everyday URLs shown as known failure cases (section 3.4). The pick is a presentation choice, not a result.
+- Checked on 1 Dec 2026 through the demo, matching section 3.4: for benign short URLs predicted as phishing, the score with every part deleted is already high for phishing. These are anecdotes, not a measurement.
 
 Rules carried over from the Streamlit plan:
 
@@ -397,7 +390,6 @@ Rules carried over from the Streamlit plan:
 - Two colours: segments that push towards the predicted class and segments that push away from it. No one-directional "flagged because" list, because for most phishing results the segments lower the score (section 3.6).
 - "No HTTPS" is never shown as a reason; the scheme is removed before the model sees the URL.
 - A line saying how the reasons are computed (parts of the URL are deleted and the URL is re-scored), and a note when the URL has fewer than 6 segments that such URLs were outside the study.
-- Allowlist check for a small set of well-known domains (`backend/data/allowlist.txt`, 20 domains; matches the real hostname or its subdomains only), shown on screen as an app-level rule, with the model's own answer still visible. It never enters any reported accuracy figure.
 - Example buttons that load held-out test URLs.
 - A visible note that this is a research demonstration trained on an old dataset.
 
@@ -416,13 +408,13 @@ This part assumes no background in AI or ML.
 
 ## 5.1 The task
 
-A **URL** is a web address such as `paypal.com/account/verify?id=123`. It has parts:
+A **URL** is a web address such as `example.com/account/login?id=123`. It has parts:
 
 | Part | In the example |
 |---|---|
 | Scheme | `https://` (removed in this project) |
-| Hostname | `paypal.com` |
-| Path | `/account/verify` |
+| Hostname | `example.com` |
+| Path | `/account/login` |
 | Query | `id=123` |
 
 **Classification** means sorting things into named groups. Our four groups are:
@@ -444,7 +436,7 @@ A program cannot read text the way people do, so each URL is first turned into n
 - how many dots, slashes or digits it has;
 - whether the hostname is a raw IP address like `192.168.1.10`;
 - how random the characters look (**entropy**: `xk2q9z` is more random than `login`);
-- how closely the hostname resembles a famous brand (`paypa1` is one character away from `paypal`).
+- how closely the hostname resembles a famous brand (a brand name with one character swapped, such as a digit 1 in place of the letter l).
 
 V3 also uses **character chunks** (3 or 4 characters long, such as `.com`, `php?` or `logi`). It keeps the 300 most common chunks and records how strongly each appears in a URL. The scoring scheme is called **TF-IDF**; it gives more weight to chunks that are frequent in this URL but not in every URL.
 
@@ -492,7 +484,7 @@ A **confusion matrix** is a table showing, for each true class, what the model c
 
 Many URLs in the test pile come from websites that also appear in the training pile. The model may partly recognise the website instead of judging the URL. To check, we report results separately: 96.83% accuracy on hostnames it has seen and 88.81% on hostnames it has not. The second number is closer to what to expect on new websites.
 
-This is also why the model can call `google.com` phishing. In the training data, very short addresses with nothing after the hostname were mostly phishing, so the model learned "short and bare means phishing". It learned the dataset's habits, not the real web.
+This is also why many benign short URLs are predicted as phishing. In the training data, very short addresses with nothing after the hostname were mostly phishing, so the model learned "short and bare means phishing". It learned the dataset's habits, not the real web.
 
 ## 5.8 Why explanations are needed
 
@@ -527,7 +519,7 @@ The fix is to change the URL itself instead of the numbers:
 
 Both SHAP and LIME then say which pieces of the URL mattered. The result reads naturally: it names pieces such as `verify` and `secure-login`, not "`tld_len` is 3".
 
-There are two ways to hide a piece. **Delete** removes its characters (`paypal.com/verify` becomes `.com/verify`). **Placeholder** replaces them with the letter x (`xxxxxx.com/verify`). The main experiment found that this choice changes which pieces look important more than the choice between SHAP and LIME does.
+There are two ways to hide a piece. **Delete** removes its characters (`example.com/login` becomes `.com/login`). **Placeholder** replaces them with the letter x (`xxxxxxx.com/login`). The main experiment found that this choice changes which pieces look important more than the choice between SHAP and LIME does.
 
 ## 5.11 The statistics, briefly
 
@@ -546,8 +538,8 @@ Those results used URLs where the formatting reveals the class. We removed that 
 **Why not tune further to reach 95%?**
 Any further tuning would be guided by the test set, which would make the reported score dishonest.
 
-**Why does it flag Google as phishing?**
-The dataset's short bare-domain URLs are mostly phishing, so the model learned that pattern. It is a dataset limitation, stated in the report, and the app handles well-known domains with a disclosed allowlist.
+**Why are many benign short URLs predicted as phishing?**
+The dataset's short bare-domain URLs are mostly phishing, so the model learned that pattern. It is a dataset limitation, stated in the report; the app shows the model's own answer and lists such URLs as known failure cases.
 
 **Why explain URL segments and not the 348 features?**
 Changing the 348 numbers independently creates inputs no real URL can produce. Changing the URL text keeps every input consistent and explains the whole stacked model.

@@ -1,0 +1,147 @@
+{
+  "analysis": "post-hoc, added 2026-12-11 after the main results were known; not in the pre-registered protocol",
+  "source": "per_url_agreement.csv",
+  "measure": "top-3 Jaccard minus per-URL chance",
+  "correction": "Holm over the 6 pairs, separately per masking rule",
+  "rules": {
+    "delete": {
+      "kruskal_wallis": {
+        "H": 56.9481,
+        "p": 2.636253454033409e-12,
+        "epsilon_squared": 0.2862
+      },
+      "pairwise": [
+        {
+          "pair": "benign vs defacement",
+          "median_a": 0.6971,
+          "median_b": 0.7992,
+          "p_raw": 0.0027010243944936467,
+          "p_holm": 0.0054020487889872935,
+          "significant_0.05": true,
+          "cliffs_delta": -0.332,
+          "magnitude": "medium"
+        },
+        {
+          "pair": "benign vs malware",
+          "median_a": 0.6971,
+          "median_b": 0.4671,
+          "p_raw": 0.00023126049302150083,
+          "p_holm": 0.0006937814790645025,
+          "significant_0.05": true,
+          "cliffs_delta": 0.423,
+          "magnitude": "medium"
+        },
+        {
+          "pair": "benign vs phishing",
+          "median_a": 0.6971,
+          "median_b": 0.2992,
+          "p_raw": 6.989550049398013e-06,
+          "p_holm": 2.795820019759205e-05,
+          "significant_0.05": true,
+          "cliffs_delta": 0.518,
+          "magnitude": "large"
+        },
+        {
+          "pair": "defacement vs malware",
+          "median_a": 0.7992,
+          "median_b": 0.4671,
+          "p_raw": 6.711733945065213e-09,
+          "p_holm": 3.3558669725326065e-08,
+          "significant_0.05": true,
+          "cliffs_delta": 0.656,
+          "magnitude": "large"
+        },
+        {
+          "pair": "defacement vs phishing",
+          "median_a": 0.7992,
+          "median_b": 0.2992,
+          "p_raw": 5.875032704787375e-10,
+          "p_holm": 3.5250196228724246e-09,
+          "significant_0.05": true,
+          "cliffs_delta": 0.702,
+          "magnitude": "large"
+        },
+        {
+          "pair": "malware vs phishing",
+          "median_a": 0.4671,
+          "median_b": 0.2992,
+          "p_raw": 0.25544968987164807,
+          "p_holm": 0.25544968987164807,
+          "significant_0.05": false,
+          "cliffs_delta": 0.131,
+          "magnitude": "negligible"
+        }
+      ]
+    },
+    "placeholder": {
+      "kruskal_wallis": {
+        "H": 26.6444,
+        "p": 6.989590978165475e-06,
+        "epsilon_squared": 0.1339
+      },
+      "pairwise": [
+        {
+          "pair": "benign vs defacement",
+          "median_a": 0.4671,
+          "median_b": 0.7992,
+          "p_raw": 2.9131383522816098e-05,
+          "p_holm": 0.00014565691761408048,
+          "significant_0.05": true,
+          "cliffs_delta": -0.473,
+          "magnitude": "medium"
+        },
+        {
+          "pair": "benign vs malware",
+          "median_a": 0.4671,
+          "median_b": 0.635,
+          "p_raw": 0.7198401498165731,
+          "p_holm": 1.0,
+          "significant_0.05": false,
+          "cliffs_delta": 0.042,
+          "magnitude": "negligible"
+        },
+        {
+          "pair": "benign vs phishing",
+          "median_a": 0.4671,
+          "median_b": 0.635,
+          "p_raw": 0.9888884751165149,
+          "p_holm": 1.0,
+          "significant_0.05": false,
+          "cliffs_delta": 0.002,
+          "magnitude": "negligible"
+        },
+        {
+          "pair": "defacement vs malware",
+          "median_a": 0.7992,
+          "median_b": 0.635,
+          "p_raw": 6.871486473793897e-06,
+          "p_holm": 4.122891884276338e-05,
+          "significant_0.05": true,
+          "cliffs_delta": 0.51,
+          "magnitude": "large"
+        },
+        {
+          "pair": "defacement vs phishing",
+          "median_a": 0.7992,
+          "median_b": 0.635,
+          "p_raw": 5.293441498589816e-05,
+          "p_holm": 0.00021173765994359265,
+          "significant_0.05": true,
+          "cliffs_delta": 0.457,
+          "magnitude": "medium"
+        },
+        {
+          "pair": "malware vs phishing",
+          "median_a": 0.635,
+          "median_b": 0.635,
+          "p_raw": 0.6858381059260166,
+          "p_holm": 1.0,
+          "significant_0.05": false,
+          "cliffs_delta": -0.047,
+          "magnitude": "negligible"
+        }
+      ]
+    }
+  },
+  "generated_on": "2026-12-11"
+}
