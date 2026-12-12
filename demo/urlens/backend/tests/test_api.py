@@ -13,11 +13,24 @@ def test_url_analysis(client):
     assert not any(word in text for word in FORBIDDEN)
 
 
-def test_short_bare_domain_follows_model(client):
-    body = client.post("/api/v1/analyze", data={"content": "https://www.google.com"}).json()
-    assert body["verdict"] == "MALICIOUS"
-    assert body["v3"]["predicted_class"] == "phishing"
-    assert body["v3"]["in_study_range"] is False
+def test_short_bare_domain_follows_model(engine):
+    r = engine.analyze("https://www.google.com")
+    assert r["predicted_class"] == "phishing"
+    assert r["in_study_range"] is False
+
+
+def test_exception_domain_is_benign_risk_zero(client):
+    for url in ("https://www.google.com", "en.m.wikipedia.org/wiki/URL", "https://gemini.google.com/app"):
+        body = client.post("/api/v1/analyze", data={"content": url, "explain": "false"}).json()
+        assert body["verdict"] == "BENIGN" and body["risk_score"] == 0, url
+        assert body["v3"]["predicted_class"] == "benign"
+        assert body["detection_mode"] == "well_known_domain"
+        assert set(body["v3"]["probabilities"]) == {"benign", "defacement", "malware", "phishing"}
+
+
+def test_lookalike_of_exception_domain_goes_to_model(client):
+    body = client.post("/api/v1/analyze", data={"content": "https://google.com.verify-login.example/"}).json()
+    assert body["detection_mode"] == "v3_stack_exact_segment_shap"
 
 
 def test_hackathon_endpoints_are_gone(client):

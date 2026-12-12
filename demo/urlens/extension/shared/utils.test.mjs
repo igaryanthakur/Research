@@ -29,8 +29,8 @@ describe('isBypassedUrl', () => {
     assert.equal(isBypassedUrl('https://urlens.local/'), true);
     assert.equal(isBypassedUrl('https://example.com/login'), false);
   });
-});
 
+});
 describe('cache freshness', () => {
   it('rejects ERROR and expired entries', () => {
     const now = 1_000_000;

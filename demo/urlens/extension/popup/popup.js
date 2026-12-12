@@ -146,7 +146,8 @@ function render(r) {
 
   const explained = v3.explained !== false && (v3.parts || []).length > 0;
   $('legend').hidden = !explained;
-  $('tech').hidden = r.verdict === 'BYPASSED' && !explained;
+  $('tech').hidden =
+    (r.verdict === 'BYPASSED' || r.detection_mode === 'well_known_domain') && !explained;
   if (!explained) {
     $('baseline').textContent =
       v3.explained === false

@@ -46,6 +46,7 @@ export interface Analysis {
   public_briefing_template?: PublicBriefing;
   processing_time_ms: number;
   timestamp: string;
+  detection_mode: 'v3_stack_exact_segment_shap' | 'v3_stack_predict_only' | 'well_known_domain';
   v3: V3Result;
 }
 

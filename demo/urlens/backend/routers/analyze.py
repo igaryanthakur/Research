@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, Form, HTTPException, Request
 
 from briefing import (
+    CLASS_ADVICE,
     flatten_public_briefing,
     model_verdict,
     public_briefing,
@@ -15,7 +16,8 @@ from briefing import (
     shap_features,
     top_parts,
 )
-from engines.v3_url import InputError
+from engines.v3_url import InputError, segments
+from exceptions import exception_host
 from xai.public_narrator import build_facts, polish_public_briefing
 
 router = APIRouter()
@@ -80,6 +82,49 @@ def _compose_response(r: dict, *, explained: bool, start: float) -> dict:
     return out
 
 
+def _well_known_response(raw: str, cleaned: str, host: str, classes: list[str], start: float) -> dict:
+    """Benign, risk 0 result for an exception-list domain; same shape as a model result."""
+    pb = {
+        "summary": "This link is classified as benign with 100.0% confidence (risk LOW, 0/100).",
+        "noticed": [f"'{host}' is a well-known, established website."],
+        "advice": CLASS_ADVICE["benign"],
+        "disclaimer": (
+            "This check scores the text of the link only. It does not open the page or inspect downloads."
+        ),
+    }
+    return {
+        "scan_id": f"SCAN-{datetime.date.today().year}-{str(uuid.uuid4().int)[:5]}",
+        "verdict": "BENIGN",
+        "confidence": 1.0,
+        "risk_score": 0,
+        "risk_band": "LOW",
+        "shap_features": [],
+        "explanation": flatten_public_briefing(pb),
+        "action": pb["advice"],
+        "narration_mode": "offline_template",
+        "public_briefing": pb,
+        "processing_time_ms": int((time.monotonic() - start) * 1000),
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "detection_mode": "well_known_domain",
+        "v3": {
+            "input": raw,
+            "cleaned": cleaned,
+            "predicted_class": "benign",
+            "probabilities": {c: 1.0 if c == "benign" else 0.0 for c in classes},
+            "n_segments": len(segments(cleaned)),
+            "n_units": 0,
+            "in_study_range": True,
+            "parts": [],
+            "v_full": 1.0,
+            "v_empty": 1.0,
+            "empty_string": "",
+            "model_calls": 0,
+            "explain_ms": 0.0,
+            "explained": True,
+        },
+    }
+
+
 @router.post("/analyze")
 def analyze(
     request: Request,
@@ -90,6 +135,13 @@ def analyze(
     do_explain = parse_bool(explain, "explain")
     start = time.monotonic()
     engine = request.app.state.url_engine
+    host = exception_host(content)
+    if host:
+        try:
+            raw, cleaned = engine._prepare(content)
+        except InputError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return _well_known_response(raw, cleaned, host, engine.classes, start)
     try:
         r = engine.analyze(content) if do_explain else engine.analyze_fast(content)
     except InputError as exc:

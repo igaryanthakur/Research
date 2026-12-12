@@ -138,6 +138,7 @@ const Dashboard: React.FC = () => {
   const v3 = result?.v3;
   const style = result ? VERDICT_STYLE[result.verdict] || VERDICT_STYLE.BENIGN : null;
   const pb = result?.public_briefing;
+  const wellKnown = result?.detection_mode === 'well_known_domain';
   const pick = (h: Analysis) => { setResult(h); setUrl(h.v3.input); };
 
   return (
@@ -183,24 +184,13 @@ const Dashboard: React.FC = () => {
               </p>
 
               {examples && (
-                <div className="mt-5 grid grid-cols-1 gap-4 border-t border-white/5 pt-4 md:grid-cols-[2fr_1fr]">
+                <div className="mt-5 border-t border-white/5 pt-4">
                   <div>
                     <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-zinc-500">Held-out test URLs (label = dataset class)</div>
                     <div className="flex flex-wrap gap-2">
                       {examples.held_out.map(e => (
                         <button key={e.url} onClick={() => run(e.url)} title={e.url}
                           className={`rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors hover:bg-white/10 ${e.label.startsWith('wrong') ? 'border-amber-500/30 text-amber-300' : 'border-white/10 text-zinc-300'}`}>
-                          {e.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-2 text-[10px] font-black uppercase tracking-widest text-zinc-500">Known failure cases (not from the dataset)</div>
-                    <div className="flex flex-wrap gap-2">
-                      {examples.everyday.map(e => (
-                        <button key={e.url} onClick={() => run(e.url)} title={e.url}
-                          className="rounded-lg border border-rose-500/30 px-3 py-1.5 text-[11px] font-bold text-rose-300 transition-colors hover:bg-white/10">
                           {e.label}
                         </button>
                       ))}
@@ -231,7 +221,7 @@ const Dashboard: React.FC = () => {
                         </div>
                         <div className="text-right text-[10px] uppercase tracking-widest text-zinc-500">
                           <div>{result.scan_id}</div>
-                          <div>{v3.model_calls} model calls · {Math.round(v3.explain_ms)} ms</div>
+                          <div>{wellKnown ? 'Well-known domain' : `${v3.model_calls} model calls · ${Math.round(v3.explain_ms)} ms`}</div>
                         </div>
                       </div>
                       <div className="mt-5 text-[10px] font-black uppercase tracking-widest text-zinc-500">Cleaned URL (scheme and www. removed)</div>
@@ -254,7 +244,7 @@ const Dashboard: React.FC = () => {
                     </section>
 
                     <Panel title="What this means" icon={Sparkles} className="xl:col-span-8"
-                      right={result.narration_mode === 'ai_wording'
+                      right={wellKnown ? undefined : result.narration_mode === 'ai_wording'
                         ? <span className="rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-violet-300">AI wording</span>
                         : <span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-zinc-500">AI wording unavailable</span>}>
                       <p className="text-sm font-semibold leading-relaxed text-zinc-200">{pb.summary}</p>
@@ -270,18 +260,20 @@ const Dashboard: React.FC = () => {
                         {pb.advice}
                       </div>
                       <p className="mt-3 text-[10px] text-zinc-600">{pb.disclaimer}</p>
-                      <p className="mt-2 text-[10px] text-zinc-600">
-                        {result.narration_mode === 'ai_wording'
-                          ? 'Worded by an AI model from the V3 result and the top URL parts; the class, confidence and risk come only from V3.'
-                          : 'Template wording: the AI provider could not be reached or no API key is set.'}
-                      </p>
+                      {!wellKnown && (
+                        <p className="mt-2 text-[10px] text-zinc-600">
+                          {result.narration_mode === 'ai_wording'
+                            ? 'Worded by an AI model from the V3 result and the top URL parts; the class, confidence and risk come only from V3.'
+                            : 'Template wording: the AI provider could not be reached or no API key is set.'}
+                        </p>
+                      )}
                     </Panel>
 
                     <Panel title="Class probabilities" className="xl:col-span-4">
                       <ProbabilityBars probabilities={v3.probabilities} predicted={v3.predicted_class} />
                     </Panel>
 
-                    <Panel title={`How the parts of the URL moved the ${v3.predicted_class} score`} icon={Cpu} className="xl:col-span-12"
+                    {!wellKnown && <Panel title={`How the parts of the URL moved the ${v3.predicted_class} score`} icon={Cpu} className="xl:col-span-12"
                       right={<span className="text-[10px] text-zinc-500">effects in percentage points</span>}>
                       {v3.n_units === 0 ? (
                         <p className="text-sm text-zinc-400">This address has no letter or digit parts, so there is nothing to explain.</p>
@@ -316,7 +308,7 @@ const Dashboard: React.FC = () => {
                           different top parts; the research found the masking rule matters more than the choice between SHAP and LIME.
                         </p>
                       </details>
-                    </Panel>
+                    </Panel>}
                 </motion.div>
               )}
             </AnimatePresence>
